@@ -1,5 +1,5 @@
 
-## Introduction
+# Introduction
 
 This document describes how to deploy sharpen on the EIDF GPU Service.
 
@@ -270,98 +270,4 @@ Build cuda_12.4.r12.4/compiler.34097967_0
         libc.so.6 => /lib64/libc.so.6 (0x00007fc02f0dc000)
         /lib64/ld-linux-x86-64.so.2 (0x00007fc03043a000)
 ```
-
-
-## Scraps
-
-
-### Logging in to Archer2
-
-```
-ssh gavingcf@login.archer2.ac.uk
-```
-
-## Python Virtual Environment
-
-Users are required to maintain their own Python library via a so-called Python Virtual Environment, or PVE. Your PVE is created as follows (remembering to replacing y23 with your project code and gavingcf with your own username).
-
-```
-module load cray-python
-python -m venv --system-site-packages /work/y23/y23/gavingcf/myvenv
-source /work/y23/y23/gavingcf/myvenv/bin/activate
-python -m pip install -U pip setuptools
-python -m pip install -U matplotlib scikit-image[optional] numpy-stl h5py
-```
-The first pip install line ensures both pip itself and setuptools are both up-to-date.
-
-Then, to deactivate this environment, simply type:
-
-```
-deactivate
-```
-
-Once installed, you must activate your PVE before use either from the command line or in a batch script, using the two commands:
-
-```
-module load cray-python
-source /work/y23/y23/gavingcf/myvenv/bin/activate
-```
-
-
-It is a good idea to ensure your PVE and its contents are up-to-date. This can be done by simply running the two install commands above, namely:
-
-
-```
-python -m pip install -U pip setuptools
-python -m pip install -U matplotlib scikit-image[optional] numpy-stl h5py
-```
-
-
-And it can then be deactivated as above, using `deactivate`.
-
-Further details regarding installing python packages on Archer2 can be found via [https://docs.archer2.ac.uk/user-guide/python/](https://docs.archer2.ac.uk/user-guide/python/).
-
-
-## Accessing GeoGhemFoam using centrally-installed modules
-
-words
-
-
-```
-mkdir -p /work/y23/y23/gavingcf/works/GeoChemFoam-5.1/runs
-```
-
-
-
-### Loading the module for every new terminal window 
-
-To employ the centrally-installed version, and whenever you start a new terminal window or within a batch script, you must employ the following four commands:
-
-
-```
-module load other-software
-module load gcfoam/5.1
-source $GCFOAM_DIR/etc/bashrc_archer2
-```
-
-
-For ease of use, we recommend setting the following environment variable, replacing the username, gavingcf, and project code, y23, with your own username and project code.
-
-
-```
-export GCFOAM_RUNS=/work/y23/y23/gavingcf/works/GeoChemFoam-5.1/runs
-```
-
-
-You may also wish to employ the following aliases
-
-
-```
-alias run='cd $GCFOAM_RUNS'
-alias dir='cd $GCFOAM_DIR'
-alias src='cd $GCFOAM_DIR/src'
-alias app='cd $GCFOAM_DIR/applications'
-alias tut='cd $GCFOAM_DIR/tutorials'
-```
-
 
