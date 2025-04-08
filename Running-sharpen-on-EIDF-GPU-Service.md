@@ -31,29 +31,35 @@ The following workflow seeks to replicate the traditional HPC workflow.
 
 1. Create and publish a docker image to execute a bash script.  
 2. Login into your GPU-enabled VM  
-3. Create a yaml batch script to pull and deploy container image  
-4. Create PV and PVC - a temporary file space the VM and container share - using YAML files and apply them using kubectl.  
+3. Create a yaml batch script to pull and deploy your container image  
+4. Create PV and PVC - a temporary file space the VM and your container share between them - using YAML files and apply them using kubectl  
 5. Stage files to PV as required  
     i. myscript.sh and input file  
     ii. source files and Makefile if re-compiling  
 6. Edits/compilations/test runs/etc  
     i. edit source and Makefile files for the PV  
-    ii. edit myscript.sh to reflect work required: make, run, make && run.  
-    iii. submit batch scripts in YAML files and apply them using kubectl to run container  
-7. Retrieve results from PV.  
-8. Clean up PV and stale containers.   
+    ii. edit myscript.sh to reflect work required: 'make', 'run', or 'make && run'.  
+    iii. create "batch scripts" using YAML files and submit them to run using kubectl   
+7. Retrieve results from PV    
+8. Clean up PV and any stale containers     
 
+### Rapid edit/compile/test cycle
 
-This might be clunky for the edit/compile cycle.  To streamline, change myscript.sh and use 'sleep'  command, which will keep the container running and you can then ssh into the container and edit/compile on the command line.    Contains persist until CMD returns or wall clock reached (5 days default).
+The workflow above might appear clunky to resubmit each time to compile and run when performing a rapid edit/compile cycle.  As such, and if necessary, first create a new image which permits ssh access, then change myscript.sh and use a 'sleep' command.  This will keep the container running and then you can use another terminal to ssh into the container and then edit/compile on the command line.  Note, containers persist until CMD returns or the associated wall clock is reached (5 days default). 
 
+## Workflow Details
 
-### Details
+Here we detail each step in the workflow.
 
-#### build container on laptop
+### Create and publish a docker image to execute a bash script.
 
-##### install docker: https://docs.docker.com/get-started/get-docker/
+#### Install docker
 
-##### create Docker file
+First, you must install docker locally on your laptop: 'https://docs.docker.com/get-started/get-docker/'
+
+#### Create your image
+
+Here is the suggest docker file to build your container image for the sharpen excercise.
 
 ```
 FROM nvidia/cuda:11.8.0-devel-ubuntu20.04
@@ -71,18 +77,16 @@ RUN make
 CMD ["./myscript.sh"]
 ```
 
-where./myscript.sh, can be used to make or run or make and run or just sleep to enable you to ssh into the container.
+Note we are using the 11.8 development image to construct our image upon.  It is larger than other images as it includes compilers and libraries to build executables.  
 
-FROM employs an existing docker container from nvidia.  This one includes a basic runtime and compile environment.  Compilation can be done in the VM; however, building within the container avoids any possible mismatches between the container environment and the VM environment.
+where./myscript.sh, can be used to make, or run, or make and run.  (It could also just `sleep` to enable you to ssh into the container, but this would require extra RUN commands permit ssh access.)
+
+`FROM` employs an existing docker container from nvidia.  This one is larger than other images as it includes compilers and libraries to build executables. Compilation _could_ be done in the VM; however, building within the container avoids any probable mismatches between the container environment and the VM environment.
 
 Cirrus uses gnu v10.2 and cuda toolkit v12.2.  To use these, switch to the image:
 nvidia/cuda:12.2.0-devel-ubuntu22.04
 google search gives docker hub image:
 https://hub.docker.com/layers/nvidia/cuda/12.2.0-runtime-ubuntu22.04/images/sha256-c70b723afefca9f4a49bd3ba7f5466d62abf7d816f68a171044e796402659888?context=explore
-
-*** this is for linux/arm64 or linux/amd64. Is this ok?!
-*** eidf gpu services has 4912 CPU Cores (AMD EPYC and Intel Xeon)
-*** Does this image restrict me to AMD EPYC only?
 
 https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nvhpc/tags
 nivida itself has 25.1-devel-cuda12.6-ubuntu22.04
