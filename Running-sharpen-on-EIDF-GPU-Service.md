@@ -5,44 +5,43 @@ This document describes how to deploy sharpen on the EIDF GPU Service.
 
 NB In all the examples in this document and in the example batch scripts provided here and in the git repositories, take care to replace my username, <code>gavingcf</code>, with your own username, and replace my project code, <code>y23</code>, with your own project code.
 
-## For course coordinators
+# For course coordinators
 
 This document describes how the sharpen exercise was ported from the Cirrus GPUs to EIDF GPUs.
 
-
-### Accounts creation
+## Accounts creation
 
 Details of what to ask for when creating accounts for students.
 
 Avoid sharing groups/accounts/GPUs/etc, for security reasons.
 
-## For students
+# For students
 
-## Running sharpen GPU code on Ultra2 gpu cluster
+## Overview:
 
-### Overview:
+The EIDF GPU Service uses nVidia GPUs: 32 H100 80GB GPUs and 223 A100 GPUs, where the latter is in various multi-use and single-use GPU configurations.
 
-GPU cluster uses nvidia GPUs: 32 H100 80GB GPUs and 223 A100 GPUs, where the latter is in various multi-use and single-use GPU configurations.
-
-It is hosted on HPE Apollo 6500 Gen10 servers, each of which offers 8 GPUs, 1TiB of RAM and 256 CPU cores. Kubernetes is employed and Ceph pools provide storage. 
+It is hosted on multiple HPE Apollo 6500 Gen10 servers, each of which offers 8 GPUs, 1TiB of RAM and 256 CPU cores. Kubernetes is employed its a container management system, and Ceph pools provide storage. 
 
 Users can employ 8 GPUs at most, with access to both MIG-enabled (multi-instance GPU) and full GPUs.
 
-A Workflow to replicate the traditional HPC workflow.
+## General Workflow
 
-0/ create and publish a docker image to execute a bash script.
-1/ login into your GPU-enabled VM
-2/ create a yaml batch script to pull and deploy container image
-3/ create PV and PVC - a temporary file space the VM and container share - using YAML files and apply them using kubectl.
-4/ stage files to PV as required   
-   i/ myscript.sh and input file
-   ii/ source files and Makefile if re-compiling
-5/ edits/compilations/test runs/etc
-  i/ edit source and Makefile files for the PV
-  ii/ edit myscript.sh to reflect work required: make, run, make && run.
-  iii/ submit batch scripts in YAML files and apply them using kubectl to run container
-6/ retrieve results from PV.
-7/ clean up PV and stale containers. 
+The following workflow seeks to replicate the traditional HPC workflow.
+
+1. Create and publish a docker image to execute a bash script.
+2. Login into your GPU-enabled VM
+3. Create a yaml batch script to pull and deploy container image
+4. Create PV and PVC - a temporary file space the VM and container share - using YAML files and apply them using kubectl.
+5. Stage files to PV as required   
+> i. myscript.sh and input file
+> ii. source files and Makefile if re-compiling
+6. Edits/compilations/test runs/etc
+> i. edit source and Makefile files for the PV
+> ii. edit myscript.sh to reflect work required: make, run, make && run.
+> iii. submit batch scripts in YAML files and apply them using kubectl to run container
+7. Retrieve results from PV.
+8. Clean up PV and stale containers. 
 
 
 This might be clunky for the edit/compile cycle.  To streamline, change myscript.sh and use 'sleep'  command, which will keep the container running and you can then ssh into the container and edit/compile on the command line.    Contains persist until CMD returns or wall clock reached (5 days default).
