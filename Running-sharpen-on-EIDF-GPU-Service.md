@@ -29,19 +29,19 @@ Users can employ 8 GPUs at most, with access to both MIG-enabled (multi-instance
 
 The following workflow seeks to replicate the traditional HPC workflow.
 
-1. Create and publish a docker image to execute a bash script.
-2. Login into your GPU-enabled VM
-3. Create a yaml batch script to pull and deploy container image
-4. Create PV and PVC - a temporary file space the VM and container share - using YAML files and apply them using kubectl.
-5. Stage files to PV as required   
-    i. myscript.sh and input file
-    ii. source files and Makefile if re-compiling
-6. Edits/compilations/test runs/etc
-    i. edit source and Makefile files for the PV
-    ii. edit myscript.sh to reflect work required: make, run, make && run.
-    iii. submit batch scripts in YAML files and apply them using kubectl to run container
-7. Retrieve results from PV.
-8. Clean up PV and stale containers. 
+1. Create and publish a docker image to execute a bash script.  
+2. Login into your GPU-enabled VM  
+3. Create a yaml batch script to pull and deploy container image  
+4. Create PV and PVC - a temporary file space the VM and container share - using YAML files and apply them using kubectl.  
+5. Stage files to PV as required  
+    i. myscript.sh and input file  
+    ii. source files and Makefile if re-compiling  
+6. Edits/compilations/test runs/etc  
+    i. edit source and Makefile files for the PV  
+    ii. edit myscript.sh to reflect work required: make, run, make && run.  
+    iii. submit batch scripts in YAML files and apply them using kubectl to run container  
+7. Retrieve results from PV.  
+8. Clean up PV and stale containers.   
 
 
 This might be clunky for the edit/compile cycle.  To streamline, change myscript.sh and use 'sleep'  command, which will keep the container running and you can then ssh into the container and edit/compile on the command line.    Contains persist until CMD returns or wall clock reached (5 days default).
