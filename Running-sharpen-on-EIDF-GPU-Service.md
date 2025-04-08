@@ -28,7 +28,7 @@ The following workflow seeks to replicate the traditional HPC workflow.
     ii. source files and Makefile if re-compiling  
 6. Edits/compilations/test runs/etc  
     i. edit source and Makefile files for the PV  
-    ii. edit myscript.sh to reflect work required: 'make', 'run', or 'make && run'.  
+    ii. edit myscript.sh to reflect work required: `make`, `run`, or `make && run`.  
     iii. create "batch scripts" using YAML files and submit them to run using kubectl   
 7. Retrieve results from PV    
 8. Clean up PV and any stale containers     
@@ -43,7 +43,7 @@ Here we detail each step in the workflow above using sharpen as the exercise.
 
 #### Install docker
 
-First, you must install docker locally on your laptop: 'https://docs.docker.com/get-started/get-docker/'.
+First, you must install docker locally on your laptop: https://docs.docker.com/get-started/get-docker/.
 
 Now create an account with docker so you can publish your own images.
 
@@ -108,7 +108,7 @@ XXX
 
 ### Create PV and PVC: temporary shared file space 
 
-Now we create a file space that can be 'seen' by both the VM and the image, namely Kubernetes' PV and PVC.
+Now we create a file space that can be "seen" by both the VM and the image, namely Kubernetes' PV and PVC.
 
 PV (PersistentVolume): A storage resource in the cluster that provides storage to Kubernetes' "pods". (It’s a piece of storage in the cluster that has been provisioned by the administrator or dynamically provisioned using Storage Classes.)
 
@@ -169,7 +169,7 @@ Avoid sharing groups/accounts/GPUs/etc, for security reasons.
 
 ### Rapid edit/compile/test cycle
 
-The workflow above is clunky to resubmit each time to compile and run when performing a rapid edit/compile cycle.  As such, first create a new image which permits ssh access, then change myscript.sh and use a 'sleep' command.  This will keep the container running and then you can use another terminal to ssh into the container and then edit/compile on the command line.  Note, containers persist until CMD returns or the associated wall clock is reached (5 days default).  NB enabling ssh access comes with its own security issues and is not recommended.
+The workflow above is clunky to resubmit each time to compile and run when performing a rapid edit/compile cycle.  As such, first create a new image which permits ssh access, then change myscript.sh and use a `sleep` command.  This will keep the container running and then you can use another terminal to ssh into the container and then edit/compile on the command line.  Note, containers persist until CMD returns or the associated wall clock is reached (5 days default).  NB enabling ssh access comes with its own security issues and is not recommended.
 
 ## Choosing the starting image
 
