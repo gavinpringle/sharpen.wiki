@@ -89,19 +89,22 @@ Create your sharpen image using XXX
 
 Publish your image using XXX.
 
+### Login into your GPU-enabled VM  
 
-1/Log into your VM:
-Using ssh from a terminal:
+Using ssh from a terminal on your laptop:
 
 ssh -J <username>@eidf-gateway.epcc.ed.ac.uk <username>@<VM-IP>
 e.g.
 ssh -J gp-eidfstaff@eidf-gateway.epcc.ed.ac.uk gp-eidfstaff@10.24.5.32
 
-2/attend to any ubuntu maintenance, e.g. update, upgrade/reboot, etc.
+Now attend to any ubuntu maintenance, e.g. update, upgrade/reboot, etc. 
 
-3/create yaml batch script to pull and deploy container
+### Create a yaml batch script to pull and deploy your container image  
 
-4/create temporary file space on VM which can be seen by both the VM and the container.
+
+
+
+### Create PV and PVC: temporary file space shared by your VM and image.
 
 In Kubernetes:
 
@@ -115,24 +118,36 @@ Define these in YAML files and apply them using kubectl.
 4ii/Mount the PV in Your Deployment:
 Ensure your deployment YAML mounts the PV to a directory inside the container, such as /source.
 
-#### stage files on VM to PV (/source) as required (myscript.sh and input file, and source files if re-compiling)
+##### Update myscript.sh
 
-##### Update myscript.sh as required.  Default is 
+Before staging your files to the PVC, remember to update the myscript.sh script.  The default is 
 
+```
 #!/bin/bash
 cp -r /source/* /app/
 cd /app
 make && ./sharpen
+```
 
+#### Stage files on VM to PV (/source)
 
-#### Deploy container.  In this example, this will run ./myscript.sh.
+Stage files to PV as required. In this example, you must stage myscript.sh and sharpen input file. 
 
-#### Retrieve results rm PV.
+If you wish to alter the source code and re-compile, you must also stage the associated source files and the given Makefile.
 
-#### Clean up temporary file space
+#### Deploy container.  
 
-#### Remove stale containers.
+In this example, this will run ./myscript.sh.
 
+YAML FILE XXX
+
+#### Retrieve results from PV    
+
+YAML FILE XXX
+
+#### Clean up PV and any stale containers     
+
+YAML FILE XXX
 
 # For course coordinators
 
