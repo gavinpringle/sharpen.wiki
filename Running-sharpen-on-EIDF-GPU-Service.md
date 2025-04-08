@@ -5,16 +5,6 @@ This document describes how to deploy sharpen on the EIDF GPU Service.
 
 NB In all the examples in this document and in the example batch scripts provided here and in the git repositories, take care to replace my username, <code>gavingcf</code>, with your own username, and replace my project code, <code>y23</code>, with your own project code.
 
-# For course coordinators
-
-This document describes how the sharpen exercise was ported from the Cirrus GPUs to EIDF GPUs.
-
-## Accounts creation
-
-Details of what to ask for when creating accounts for students.
-
-Avoid sharing groups/accounts/GPUs/etc, for security reasons.
-
 # For students
 
 ## Overview:
@@ -43,9 +33,7 @@ The following workflow seeks to replicate the traditional HPC workflow.
 7. Retrieve results from PV    
 8. Clean up PV and any stale containers     
 
-### Rapid edit/compile/test cycle
 
-The workflow above might appear clunky to resubmit each time to compile and run when performing a rapid edit/compile cycle.  As such, and if necessary, first create a new image which permits ssh access, then change myscript.sh and use a 'sleep' command.  This will keep the container running and then you can use another terminal to ssh into the container and then edit/compile on the command line.  Note, containers persist until CMD returns or the associated wall clock is reached (5 days default). 
 
 ## Workflow Details
 
@@ -55,11 +43,13 @@ Here we detail each step in the workflow.
 
 #### Install docker
 
-First, you must install docker locally on your laptop: 'https://docs.docker.com/get-started/get-docker/'
+First, you must install docker locally on your laptop: 'https://docs.docker.com/get-started/get-docker/'.
+
+Now create an account with docker so you can publish your own images.
 
 #### Create your image
 
-Here is the suggest docker file to build your container image for the sharpen excercise.
+Here is the suggest docker file to build your container image for the sharpen exercise.   The following text is stored in a file named `docker`.
 
 ```
 FROM nvidia/cuda:11.8.0-devel-ubuntu20.04
@@ -77,36 +67,28 @@ RUN make
 CMD ["./myscript.sh"]
 ```
 
-Note we are using the 11.8 development image to construct our image upon.  It is larger than other images as it includes compilers and libraries to build executables.  
-
-where./myscript.sh, can be used to make, or run, or make and run.  (It could also just `sleep` to enable you to ssh into the container, but this would require extra RUN commands permit ssh access.)
+where./myscript.sh, can be used to make, or run, or make and run.  (It could also just `sleep` to enable you to ssh into the container, but this would require extra RUN commands to permit ssh access, and introduces security issues.)
 
 `FROM` employs an existing docker container from nvidia.  This one is larger than other images as it includes compilers and libraries to build executables. Compilation _could_ be done in the VM; however, building within the container avoids any probable mismatches between the container environment and the VM environment.
 
-Cirrus uses gnu v10.2 and cuda toolkit v12.2.  To use these, switch to the image:
-nvidia/cuda:12.2.0-devel-ubuntu22.04
-google search gives docker hub image:
-https://hub.docker.com/layers/nvidia/cuda/12.2.0-runtime-ubuntu22.04/images/sha256-c70b723afefca9f4a49bd3ba7f5466d62abf7d816f68a171044e796402659888?context=explore
+The first `RUN` command ensures the container is up-to-date
 
-https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nvhpc/tags
-nivida itself has 25.1-devel-cuda12.6-ubuntu22.04
-and to match what's on cirrus:
-nvcr.io/nvidia/nvhpc:23.9-devel-cuda12.2-ubuntu22.04
+The `WORKDIR` command creates a working directory within the container (namely /app) and changes directory to /app.
 
+The `COPY` command copies all files and directories from the current directory on your host machine (where the Docker build is executed) into the /app directory inside the Docker container. This should include the sharpen source code, Makefile, and any other necessary files.
 
+The `RUN` command executes the `make` command when building the container, which uses your Makefile to compile the code and the resultant executable is placed in the /app directory.
 
+The `CMD` command specifies the command to run.   It can only be one command.  Here, this one command is your own script which istelf can include multiple commands.
 
-First RUN ensures the container is up-to-date
+#### create Docker container image and upload (publish)
 
-WORKDIR creates a working directory within the container (namely /app) and changes directory to /app.
+Create an docker account where you can publish your images.
 
-COPY command copies all files and directories from the current directory on your host machine (where the Docker build is executed) into the /app directory inside the Docker container. This includes your source code, Makefile, and any other necessary files.
+Create your sharpen image using XXX
 
-RUN execute the make command when building the container, which uses your Makefile to compile the code
+Publish your image using XXX.
 
-CMD specifies the command to run.   
-
-###### create Docker container image and upload (publish)
 
 1/Log into your VM:
 Using ssh from a terminal:
@@ -152,9 +134,39 @@ make && ./sharpen
 #### Remove stale containers.
 
 
+# For course coordinators
+
+This section describes notes on the process of porting the sharpen exercise from the Cirrus GPUs to EIDF GPUs.
+
+## EIDF Accounts creation
+
+Details of what to ask for when creating accounts for students.
+
+Avoid sharing groups/accounts/GPUs/etc, for security reasons.
+
+### Rapid edit/compile/test cycle
+
+The workflow above is clunky to resubmit each time to compile and run when performing a rapid edit/compile cycle.  As such, first create a new image which permits ssh access, then change myscript.sh and use a 'sleep' command.  This will keep the container running and then you can use another terminal to ssh into the container and then edit/compile on the command line.  Note, containers persist until CMD returns or the associated wall clock is reached (5 days default).  NB enabling ssh access comes with its own security issues and is not recommended.
+
+## What image to start from?
+
+The student instructions employ the docker image from nvidia, namely `nvidia/cuda:11.8.0-devel-ubuntu20.04`.
+
+Cirrus was used to check correctness porting, and the following commands were employed to build sharpen.
+```
+module load gcc
+module load nvidia/nvhpc
+cd src sharpen/src/C_GPU; make clean; make
+```
+Details of the resultant environment and the resultant executable are in the Appendix below.
+
+It was found the Cirrus used Gnu v10.2 and Cuda toolkit v12.2.  To use these, switch the docker image in the example to be `nvidia/cuda:12.2.0-devel-ubuntu22.04`.
+
+Nvidia has its own image library available via `https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nvhpc/tags` and, at the time of writing, this provides a more up-to-date devel image `nvcr.io/nvidia/nvhpc:25.1-devel-cuda12.6-ubuntu22.04`.  However, to retain the environment of Cirrus used to check for correctness, employ `nvcr.io/nvidia/nvhpc:23.9-devel-cuda12.2-ubuntu22.04`.
+
 # Appendix
 
-## Running on Cirrus
+##Running on Cirrus
 
 The commands to make sharpen on Cirrus were as follows
 
