@@ -3,13 +3,13 @@
 
 This document describes how to deploy sharpen on the EIDF GPU Service.
 
-NB In all the examples in this document and in the example batch scripts provided here and in the git repositories, take care to replace my username, <code>gavingcf</code>, with your own username, and replace my project code, <code>y23</code>, with your own project code.
+NB In all the examples in this document and in the example batch scripts provided here and in the git repositories, take care to replace my username, `gavingcf`, with your own username, and replace my project code, `y23`, with your own project code.
 
 # For students
 
 ## Overview:
 
-The EIDF GPU Service uses nVidia GPUs: 32 H100 80GB GPUs and 223 A100 GPUs, where the latter is in various multi-use and single-use GPU configurations.
+The EIDF GPU Service uses nvidia GPUs: 32 H100 80GB GPUs and 223 A100 GPUs, where the latter is in various multi-use and single-use GPU configurations.
 
 It is hosted on multiple HPE Apollo 6500 Gen10 servers, each of which offers 8 GPUs, 1TiB of RAM and 256 CPU cores. Kubernetes is employed its a container management system, and Ceph pools provide storage. 
 
@@ -21,7 +21,7 @@ The following workflow seeks to replicate the traditional HPC workflow.
 
 1. Create and publish a docker image to execute a bash script.  
 2. Login into your GPU-enabled VM  
-3. Create a yaml batch script to pull and deploy your container image  
+3. Create a YAML batch script to pull and deploy your container image  
 4. Create PV and PVC - a temporary file space the VM and your container share between them - using YAML files and apply them using kubectl  
 5. Stage files to PV as required  
     i. myscript.sh and input file  
@@ -35,9 +35,9 @@ The following workflow seeks to replicate the traditional HPC workflow.
 
 
 
-## Workflow Details
+## Sharpen workflow Details
 
-Here we detail each step in the workflow.
+Here we detail each step in the workflow above using sharpen as the exercise.
 
 ### Create and publish a docker image to execute a bash script.
 
@@ -67,23 +67,23 @@ RUN make
 CMD ["./myscript.sh"]
 ```
 
-where./myscript.sh, can be used to make, or run, or make and run.  (It could also just `sleep` to enable you to ssh into the container, but this would require extra RUN commands to permit ssh access, and introduces security issues.)
+where `./myscript.sh`, can be used to `make`, or `run`, or `make` and then `run`.  (It could also just `sleep` to enable you to ssh into the container, but this would require extra RUN commands to permit ssh access, and introduces security issues.)
 
 `FROM` employs an existing docker container from nvidia.  This one is larger than other images as it includes compilers and libraries to build executables. Compilation _could_ be done in the VM; however, building within the container avoids any probable mismatches between the container environment and the VM environment.
 
 The first `RUN` command ensures the container is up-to-date
 
-The `WORKDIR` command creates a working directory within the container (namely /app) and changes directory to /app.
+The `WORKDIR` command creates a working directory within the container (namely `/app`) and changes directory to `/app`.
 
-The `COPY` command copies all files and directories from the current directory on your host machine (where the Docker build is executed) into the /app directory inside the Docker container. This should include the sharpen source code, Makefile, and any other necessary files.
+The `COPY` command copies all files and directories from the current directory on your host machine (where the Docker build is executed) into the `/app` directory inside the Docker container. This should include the sharpen source code, Makefile, and any other necessary files.
 
-The `RUN` command executes the `make` command when building the container, which uses your Makefile to compile the code and the resultant executable is placed in the /app directory.
+The `RUN` command executes the `make` command when building the container, which uses your Makefile to compile the code and the resultant executable is placed in the `/app` directory.
 
 The `CMD` command specifies the command to run.   It can only be one command.  Here, this one command is your own script which istelf can include multiple commands.
 
-#### create Docker container image and upload (publish)
+#### Create and publish your docker image.
 
-Create an docker account where you can publish your images.
+First, create an docker account where you can publish your images. XXX
 
 Create your sharpen image using XXX
 
@@ -92,35 +92,43 @@ Publish your image using XXX.
 ### Login into your GPU-enabled VM  
 
 Using ssh from a terminal on your laptop:
-
+```
 ssh -J <username>@eidf-gateway.epcc.ed.ac.uk <username>@<VM-IP>
+```
 e.g.
+```
 ssh -J gp-eidfstaff@eidf-gateway.epcc.ed.ac.uk gp-eidfstaff@10.24.5.32
+```
 
 Now attend to any ubuntu maintenance, e.g. update, upgrade/reboot, etc. 
 
-### Create a yaml batch script to pull and deploy your container image  
+### Create a yaml file to pull and deploy your container image  
 
+XXX
 
+### Create PV and PVC: temporary shared file space 
 
+Now we create a file space that can be 'seen' by both the VM and the image, namely Kubernetes' PV and PVC.
 
-### Create PV and PVC: temporary file space shared by your VM and image.
-
-In Kubernetes:
-
-PV (PersistentVolume): A storage resource in the cluster that provides storage to pods. It’s a piece of storage in the cluster that has been provisioned by an administrator or dynamically provisioned using Storage Classes.
+PV (PersistentVolume): A storage resource in the cluster that provides storage to Kubernetes' "pods". (It’s a piece of storage in the cluster that has been provisioned by the administrator or dynamically provisioned using Storage Classes.)
 
 PVC (PersistentVolumeClaim): A request for storage by a user. It specifies the size and access modes (e.g., read/write) needed. PVCs are used to claim a PV, allowing pods to use the storage.
 
-4i/Create a PersistentVolume (PV) and PersistentVolumeClaim (PVC):
+#### Create a PV and PVC
+
 Define these in YAML files and apply them using kubectl.
 
-4ii/Mount the PV in Your Deployment:
-Ensure your deployment YAML mounts the PV to a directory inside the container, such as /source.
+XXX
 
-##### Update myscript.sh
+#### Mount the PV in Your Deployment
 
-Before staging your files to the PVC, remember to update the myscript.sh script.  The default is 
+Ensure your deployment YAML mounts the PV to a directory inside the container, such as `/source`.
+
+XXX
+
+#### Update myscript.sh
+
+Before staging your files to the PVC, remember to update the myscript.sh script.  The default will compile and run the sharpen executable: 
 
 ```
 #!/bin/bash
@@ -135,7 +143,7 @@ Stage files to PV as required. In this example, you must stage myscript.sh and s
 
 If you wish to alter the source code and re-compile, you must also stage the associated source files and the given Makefile.
 
-#### Deploy container.  
+#### Deploy image. 
 
 In this example, this will run ./myscript.sh.
 
@@ -163,25 +171,17 @@ Avoid sharing groups/accounts/GPUs/etc, for security reasons.
 
 The workflow above is clunky to resubmit each time to compile and run when performing a rapid edit/compile cycle.  As such, first create a new image which permits ssh access, then change myscript.sh and use a 'sleep' command.  This will keep the container running and then you can use another terminal to ssh into the container and then edit/compile on the command line.  Note, containers persist until CMD returns or the associated wall clock is reached (5 days default).  NB enabling ssh access comes with its own security issues and is not recommended.
 
-## What image to start from?
+## Choosing the starting image
 
 The student instructions employ the docker image from nvidia, namely `nvidia/cuda:11.8.0-devel-ubuntu20.04`.
 
-Cirrus was used to check correctness porting, and the following commands were employed to build sharpen.
-```
-module load gcc
-module load nvidia/nvhpc
-cd src sharpen/src/C_GPU; make clean; make
-```
-Details of the resultant environment and the resultant executable are in the Appendix below.
+Cirrus was used to check correctness porting, where details of the environment and the executable are in the Appendix below. It was found the Cirrus used Gnu v10.2 and Cuda toolkit v12.2.  To use these particular versions, switch the docker image in the example to be `nvidia/cuda:12.2.0-devel-ubuntu22.04`.
 
-It was found the Cirrus used Gnu v10.2 and Cuda toolkit v12.2.  To use these, switch the docker image in the example to be `nvidia/cuda:12.2.0-devel-ubuntu22.04`.
-
-Nvidia has its own image library available via `https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nvhpc/tags` and, at the time of writing, this provides a more up-to-date devel image `nvcr.io/nvidia/nvhpc:25.1-devel-cuda12.6-ubuntu22.04`.  However, to retain the environment of Cirrus used to check for correctness, employ `nvcr.io/nvidia/nvhpc:23.9-devel-cuda12.2-ubuntu22.04`.
+NB Nvidia has its own image library outside of the docker library, namely `https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nvhpc/tags` and, at the time of writing, this provides a more up-to-date devel image `nvcr.io/nvidia/nvhpc:25.1-devel-cuda12.6-ubuntu22.04`.  However, to retain the environment of Cirrus used to check for correctness, employ `nvcr.io/nvidia/nvhpc:23.9-devel-cuda12.2-ubuntu22.04`.
 
 # Appendix
 
-##Running on Cirrus
+## Running on Cirrus
 
 The commands to make sharpen on Cirrus were as follows
 
