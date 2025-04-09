@@ -38,7 +38,7 @@ The following workflow seeks to replicate the traditional HPC application develo
 
 Here we detail each step in the workflow above using sharpen as the exercise.
 
-If you wish to use an existing container image built for this sharpen exercise, jump to the subsection below entitled "[Login into your GPU-enabled VM](https://github.com/gavinpringle/sharpen/wiki/Running-sharpen-on-EIDF-GPU-Service#login-into-your-gpu-enabled-vm)".
+If you wish to use an existing container image built for this sharpen exercise, jump to the subsection below entitled "Login into your GPU-enabled VM".
 
 ### Create and publish a docker image to execute a bash script.
 
@@ -71,17 +71,17 @@ CMD ["./myscript.sh"]
 
 where `./myscript.sh`, can be used to `make`, or `run`, or `make` and then `run`.  (It could also just `sleep` to enable you to ssh into the container, but this would require extra RUN commands to permit ssh access, and introduces security issues.)
 
-`FROM` employs an existing docker container from nvidia.  This one is larger than other images as it includes compilers and libraries to build executables. Compilation _could_ be done in the VM; however, building within the container avoids any probable mismatches between the container environment and the VM environment.
+* `FROM` employs an existing docker container from nvidia.  This one is larger than other images as it includes compilers and libraries to build executables. Compilation _could_ be done in the VM; however, building within the container avoids any probable mismatches between the container environment and the VM environment.
 
-The first `RUN` command ensures the container is up-to-date
+* The first `RUN` command ensures the container is up-to-date
 
-The `WORKDIR` command creates a working directory within the container (namely `/app`) and changes directory to `/app`.
+* The `WORKDIR` command creates a working directory within the container (namely `/app`) and changes directory to `/app`.
 
-The `COPY` command copies all files and directories from the current directory on your host machine (where the Docker build is executed) into the `/app` directory inside the Docker container. This should include the sharpen source code, Makefile, and any other necessary files.
+* The `COPY` command copies all files and directories from the current directory on your host machine (where the Docker build is executed) into the `/app` directory inside the Docker container. This should include the sharpen source code, Makefile, and any other necessary files.
 
-The `RUN` command executes the `make` command when building the container, which uses your Makefile to compile the code and the resultant executable is placed in the `/app` directory.
+* The `RUN` command executes the `make` command when building the container, which uses your Makefile to compile the code and the resultant executable is placed in the `/app` directory.
 
-The `CMD` command specifies the command to run.   It can only be one command.  Here, this one command is your own script which istelf can include multiple commands.
+* The `CMD` command specifies the command to run.   It can only be one command.  Here, this one command is your own script which istelf can include multiple commands.
 
 #### Create and publish your docker image.
 
