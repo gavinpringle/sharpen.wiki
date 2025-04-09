@@ -7,7 +7,7 @@ NB In all the examples in this document and in the example batch scripts provide
 
 # For students
 
-## Overview:
+## Overview of the GPU Service
 
 The EIDF GPU Service uses nvidia GPUs: 32 H100 80GB GPUs and 223 A100 GPUs, where the latter is in various multi-use and single-use GPU configurations.
 
@@ -15,9 +15,9 @@ It is hosted on multiple HPE Apollo 6500 Gen10 servers, each of which offers 8 G
 
 Users can employ 8 GPUs at most, with access to both MIG-enabled (multi-instance GPU) and full GPUs.
 
-## General Workflow
+## General GPU application development workflow
 
-The following workflow seeks to replicate the traditional HPC workflow.
+The following workflow seeks to replicate the traditional HPC application development workflow.
 
 1. Create and publish a docker image to execute a bash script.  
 2. Login into your GPU-enabled VM  
@@ -34,10 +34,11 @@ The following workflow seeks to replicate the traditional HPC workflow.
 8. Clean up PV and any stale containers     
 
 
-
-## Sharpen workflow Details
+## Sharpen exercise
 
 Here we detail each step in the workflow above using sharpen as the exercise.
+
+If you wish to use an existing container image built for this sharpen exercise, jump to the subsection below entitled "Login into your GPU-enabled VM".
 
 ### Create and publish a docker image to execute a bash script.
 
@@ -49,6 +50,7 @@ Now create an account with docker so you can publish your own images.
 
 #### Create your image
 
+Firstly, 
 Here is the suggest docker file to build your container image for the sharpen exercise.   The following text is stored in a file named `docker`.
 
 ```
@@ -100,12 +102,43 @@ e.g.
 ssh -J gp-eidfstaff@eidf-gateway.epcc.ed.ac.uk gp-eidfstaff@10.24.5.32
 ```
 
-Now attend to any ubuntu maintenance, e.g. update, upgrade/reboot, etc. 
+Now attend to any ubuntu maintenance as required, e.g. update, upgrade, but remember to prepend `apt-get` with `sudo`, e.g.,
+```
+sudo apt-get update
+```
 
-### Create a yaml file to pull and deploy your container image  
+
+### Create a yaml file to pull and deploy your image  
 
 XXX
 
+```
+apiVersion: batch/v1
+kind: Job
+metadata:
+ generateName: jobtest-
+ labels:
+  kueue.x-k8s.io/queue-name:  eidf114ns-user-queue
+spec:
+ completions: 1
+ template:
+  metadata:
+   name: job-test
+  spec:
+   containers:
+   - name: cudasample
+     image: nvcr.io/nvidia/k8s/cuda-sample:nbody-cuda11.7.1
+     args: ["-benchmark", "-numbodies=512000", "-fp64", "-fullscreen"]
+     resources:
+      requests:
+       cpu: 2
+       memory: '1Gi'
+      limits:
+       cpu: 2
+       memory: '4Gi'
+       nvidia.com/gpu: 1
+   restartPolicy: Never
+```
 ### Create PV and PVC: temporary shared file space 
 
 Now we create a file space that can be "seen" by both the VM and the image, namely Kubernetes' PV and PVC.
