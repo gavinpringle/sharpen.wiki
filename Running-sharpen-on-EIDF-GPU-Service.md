@@ -38,7 +38,7 @@ The following workflow seeks to replicate the traditional HPC application develo
 
 Here we detail each step in the workflow above using sharpen as the exercise.
 
-If you wish to use an existing container image built for this sharpen exercise, jump to the subsection below entitled "Login into your GPU-enabled VM".
+If you wish to use an existing container image built for this sharpen exercise, jump to the subsection below entitled "[Login into your GPU-enabled VM](https://github.com/gavinpringle/sharpen/wiki/Running-sharpen-on-EIDF-GPU-Service#login-into-your-gpu-enabled-vm)".
 
 ### Create and publish a docker image to execute a bash script.
 
