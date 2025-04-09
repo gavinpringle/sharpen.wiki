@@ -3,7 +3,7 @@
 
 This document describes how to deploy sharpen on the EIDF GPU Service.
 
-NB In all the examples in this document and in the example batch scripts provided here and in the git repositories, take care to replace my username, `gavingcf`, with your own username, and replace my project code, `y23`, with your own project code.
+NB In all the examples in this document, take care to replace my username, `gp-eidfstaff`, with your own username, and replace my project code, `eidf114`, with your own project code.
 
 # For students
 
