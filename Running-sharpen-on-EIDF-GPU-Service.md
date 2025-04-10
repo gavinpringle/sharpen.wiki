@@ -50,8 +50,9 @@ Now create an account with docker so you can publish your own images.
 
 #### Create your image
 
-Firstly, 
-Here is the suggest docker file to build your container image for the sharpen exercise.   The following text is stored in a file named `docker`.
+Firstly, create a folder to hold the files that are required by your docker.  For this exercise, this must include the source file, the makefile, and the input (image) file.
+
+Then create a docker file in this folder. Here is the suggest docker file to build your container image for the sharpen exercise.   The following text is stored in a file named `docker` (no extension).
 
 ```
 FROM nvidia/cuda:11.8.0-devel-ubuntu20.04
@@ -81,15 +82,39 @@ where `./myscript.sh`, can be used to `make`, or `run`, or `make` and then `run`
 
 * The `RUN` command executes the `make` command when building the container, which uses your Makefile to compile the code and the resultant executable is placed in the `/app` directory.
 
-* The `CMD` command specifies the command to run.   It can only be one command.  Here, this one command is your own script which istelf can include multiple commands.
+* The `CMD` command specifies the command to run.   It can only be one command.  Here, this one command is your own script which itself can include multiple commands.
 
-#### Create and publish your docker image.
+#### Build the Docker image
 
-First, create an docker account where you can publish your images. XXX
+Navigate to the directory containing your Dockerfile and run the following command, which builds the Docker image and tags it as my-sharpen-app:
+```
+docker build -t my-sharpen-app.
+```
 
-Create your sharpen image using XXX
+#### Publish your docker image.
 
-Publish your image using XXX.
+Publishing your Docker image involves pushing it to a container registry.  For this example, we shall use the Docker Hub.  To create your own Docker Hub account, visit: https://app.docker.com/signup
+
+Firstly, add a second tag to your image with your repository name.
+```
+docker tag your-dockerhub-username/my-sharpen-app:latest
+```
+
+Secondly use the docker login command to log in to your Docker Hub account, where you will be prompted to enter your Docker Hub username and password.
+```
+docker login
+```
+
+Thirdly, use the docker `push` command to upload your image to the specified repository on Docker Hub.
+```
+docker push your-dockerhub-username/my-sharpen-app:latest
+```
+
+Finally, verify that your image has been successfully pushed by browsing your Docker Hub repository page.
+
+
+
+
 
 ### Login into your GPU-enabled VM  
 
@@ -106,29 +131,34 @@ Now attend to any ubuntu maintenance as required, e.g. update, upgrade, but reme
 ```
 sudo apt-get update
 ```
-
+Note your the name of your project-namespace.
 
 ### Create a yaml file to pull and deploy your image  
 
-XXX
+We now create a Kubernetes deployment YAML file. For those with HPC experience, this is akin to creating a batch job script.  This YAML file is technically called the "pod template", where a pod is the smallest deployable unit that can run in a Kubernetes cluster, consisting of one or more containers that share the same network namespace and storage volumes.
+
+Create a YAML file, say sharpen.yml, containing the following text, taking care to ensure both your project-namespace is updated, and the image name is correct.
+
+XXX labes?
+XXX requests AND limits?  I think we do not require limits.
+
 
 ```
 apiVersion: batch/v1
 kind: Job
 metadata:
- generateName: jobtest-
+ generateName: sharpen-job
  labels:
-  kueue.x-k8s.io/queue-name:  eidf114ns-user-queue
+  kueue.x-k8s.io/queue-name:  <project-namespace>-user-queue
 spec:
  completions: 1
  template:
   metadata:
-   name: job-test
+   name: my-sharpen
   spec:
    containers:
-   - name: cudasample
-     image: nvcr.io/nvidia/k8s/cuda-sample:nbody-cuda11.7.1
-     args: ["-benchmark", "-numbodies=512000", "-fp64", "-fullscreen"]
+   - name: my-sharpen-app
+     image: your-dockerhub-username/my-sharpen-app:latest
      resources:
       requests:
        cpu: 2
@@ -138,30 +168,54 @@ spec:
        memory: '4Gi'
        nvidia.com/gpu: 1
    restartPolicy: Never
+   volumes:
+     - name: volume
+       persistentVolumeClaim:
+         claimName: my-ceph-pvc
 ```
-### Create PV and PVC: temporary shared file space 
 
-Now we create a file space that can be "seen" by both the VM and the image, namely Kubernetes' PV and PVC.
+NB this example YAML file includes reference to a file space named `my-ceph-pvc`, where this file space can be "seen" by both the VM and your image.
 
-PV (PersistentVolume): A storage resource in the cluster that provides storage to Kubernetes' "pods". (It’s a piece of storage in the cluster that has been provisioned by the administrator or dynamically provisioned using Storage Classes.)
+### Creating a shared file space 
 
-PVC (PersistentVolumeClaim): A request for storage by a user. It specifies the size and access modes (e.g., read/write) needed. PVCs are used to claim a PV, allowing pods to use the storage.
+This shared file space is known as a Kubernetes' Persistent Volume (PV), which is a storage resource in the cluster that provides storage to Kubernetes pods. 
 
-#### Create a PV and PVC
+To create a PV, we need to make a Persistent Volume Claim (PVC), which specifies the size and access modes (e.g., read/write) needed. NB This storage persists even after the pod has completed or updated.
 
-Define these in YAML files and apply them using kubectl.
+#### Create a PV via a PVC
 
-XXX
+A PVC must be submitted to Kubernetes to request the shared storage resources.
 
-#### Mount the PV in Your Deployment
+Copy the following example PVC into a YAML file named, say, `pvc-spec.yml`.
 
-Ensure your deployment YAML mounts the PV to a directory inside the container, such as `/source`.
-
-XXX
+```
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+ name: my-ceph-pvc
+spec:
+ accessModes:
+  - ReadWriteMany
+ resources:
+  requests:
+   storage: 2Gi
+ storageClassName: csi-cephfs-sc
+```
+and now create the persistent volume, named my-ceph-pvc in this example, via the kubectl command:
+```
+kubectl -n <project-namespace> create pvc-spec.yml
+```
+which can be verified or deleted using
+```
+kubectl -n <project-namespace> get pvc my-ceph-pvc
+kubectl -n <project-namespace> delete pvc my-ceph-pvc
+```
 
 #### Update myscript.sh
 
 Before staging your files to the PVC, remember to update the myscript.sh script.  The default will compile and run the sharpen executable: 
+
+XXX this is not the default!
 
 ```
 #!/bin/bash
@@ -170,26 +224,49 @@ cd /app
 make && ./sharpen
 ```
 
-#### Stage files on VM to PV (/source)
+#### Accessing files from PV.
 
-Stage files to PV as required. In this example, you must stage myscript.sh and sharpen input file. 
+To move files in/out of the persistent volume from your VM via the `kubectl cp` command, remembering to replace the pod name with your pod name, and the job identifier.
+```
+kubectl -n <project-namespace> cp /home/data/test_data.csv my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd
+```
 
-If you wish to alter the source code and re-compile, you must also stage the associated source files and the given Makefile.
+For this sharpen example, you must copy (kubectl cp) myscript.sh and the sharpen input file to the PV. If you wish to alter the source code and re-compile, you must also copy the associated source files and the given Makefile.
 
 #### Deploy image. 
 
-In this example, this will run ./myscript.sh.
+In this example, this will run ./myscript.sh, as set in our docker file via its CMD instruction.
+```
+kubectl -n <project-namespace> create -f sharpen.yml
+```
 
-YAML FILE XXX
+Running `kubectl -n <project-namespace> get jobs` to display your jobs and their given identifier.
+
+Running `kubectl -n <project-namespace> get pods` to display your running pods along with their given name.
+
+Inspect your job further using the command `kubectl -n <project-namespace> describe job sharpen-job-<identifier>`, updating the job name accordingly.
+
+You can delete your job with `kubectl -n <project-namespace> delete job sharpen-job-<identifier>`, again updating the job name accordingly.
+
+Running `kubectl -n <project-namespace> get pods` to display your running pods along with their given name.
+
+Using your project-namespace, feel free to set-up an alias to save typing:
+```
+alias mykubectl='kubectl -n project-namespace'
+```
+then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
 #### Retrieve results from PV    
-
-YAML FILE XXX
+```
+kubectl -n <project-namespace> cp my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd/output.dat /home/data/output.dat
+```
 
 #### Clean up PV and any stale containers     
 
-YAML FILE XXX
-
+```
+kubectl -n <project-namespace> delete job my-ceph-pvc-job
+kubectl -n <project-namespace> delete pvc my-ceph-pvc
+```
 # For course coordinators
 
 This section describes notes on the process of porting the sharpen exercise from the Cirrus GPUs to EIDF GPUs.
@@ -211,6 +288,20 @@ The student instructions employ the docker image from nvidia, namely `nvidia/cud
 Cirrus was used to check correctness porting, where details of the environment and the executable are in the Appendix below. It was found the Cirrus used Gnu v10.2 and Cuda toolkit v12.2.  To use these particular versions, switch the docker image in the example to be `nvidia/cuda:12.2.0-devel-ubuntu22.04`.
 
 NB Nvidia has its own image library outside of the docker library, namely `https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nvhpc/tags` and, at the time of writing, this provides a more up-to-date devel image `nvcr.io/nvidia/nvhpc:25.1-devel-cuda12.6-ubuntu22.04`.  However, to retain the environment of Cirrus used to check for correctness, employ `nvcr.io/nvidia/nvhpc:23.9-devel-cuda12.2-ubuntu22.04`.
+
+The student can specify a specific GPU from this list
+* nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-80GB'
+* nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-40GB'
+* nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-40GB-MIG-3g.20gb'
+* nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-40GB-MIG-1g.5gb'
+* nvidia.com/gpu.product: 'NVIDIA-H100-80GB-HBM3'
+by adding the key `nodeSelector` at the bottom of the job submission yaml file, indented to the `restartPolicy` key.
+```
+      nodeSelector:
+        nvidia.com/gpu.product: NVIDIA-A100-SXM4-40GB-MIG-1g.5gb
+```
+
+Using alias to pass the `-n <project-namespace` is more straight-forward than the method of sudo editing the kubernetes/config file.
 
 # Appendix
 
