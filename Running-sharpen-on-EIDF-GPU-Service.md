@@ -22,16 +22,16 @@ The following workflow seeks to replicate the traditional HPC application develo
 1. Create and publish a docker image to execute a bash script.  
 2. Login into your GPU-enabled VM  
 3. Create a YAML batch script to pull and deploy your container image  
-4. Create PV and PVC - a temporary file space the VM and your container share between them - using YAML files and apply them using kubectl  
-5. Stage files to PV as required  
+4. Create a persistent volume - a file space the VM and your container share between them - using a PVC YAML files and apply them using kubectl  
+5. Stage files to the persistent volume as required  
     i. myscript.sh and input file  
     ii. source files and Makefile if re-compiling  
 6. Edits/compilations/test runs/etc  
-    i. edit source and Makefile files for the PV  
+    i. edit source and Makefile files for the persistent volume
     ii. edit myscript.sh to reflect work required: `make`, `run`, or `make && run`.  
     iii. create "batch scripts" using YAML files and submit them to run using kubectl   
-7. Retrieve results from PV    
-8. Clean up PV and any stale containers     
+7. Retrieve results from the persistent volume
+8. Clean up the persistent and any stale containers     
 
 
 ## Sharpen exercise
@@ -133,15 +133,72 @@ sudo apt-get update
 ```
 Note your the name of your project-namespace.
 
+### Creating a shared file space 
+
+Our VM and our image do not, by default, share file space; however, we would like to retrieve any output, at the very least.
+
+This shared file space is known as a Kubernetes' Persistent Volume, which is a storage resource in the cluster that provides storage to Kubernetes pods. 
+
+To create a persistent volume, we need to make a Persistent Volume Claim (PVC), which specifies the size and access modes (e.g., read/write) needed. NB This storage persists even after the pod has completed or updated.
+
+#### Create a persistent volume via a PVC
+
+A PVC must be submitted to Kubernetes to request the shared storage resources.
+
+Copy the following example PVC into a YAML file named, say, `pvc-spec.yml`.
+
+```
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+ name: my-ceph-pvc
+spec:
+ accessModes:
+  - ReadWriteMany
+ resources:
+  requests:
+   storage: 2Gi
+ storageClassName: csi-cephfs-sc
+```
+and now create the persistent volume, named my-ceph-pvc in this example, via the kubectl command:
+```
+kubectl -n <project-namespace> create pvc-spec.yml
+```
+which can be verified or deleted using
+```
+kubectl -n <project-namespace> get pvc my-ceph-pvc
+kubectl -n <project-namespace> delete pvc my-ceph-pvc
+```
+
+
+
+#### Update myscript.sh
+
+Before staging your files to the PVC, remember to update the myscript.sh script.  The default will compile and run the sharpen executable: 
+
+XXX this is not the default!
+
+```
+#!/bin/bash
+cp -r /source/* /app/
+cd /app
+make && ./sharpen
+```
+
+#### Accessing files from PV.
+
+To move files in/out of the persistent volume from your VM via the `kubectl cp` command, remembering to replace the pod name with your pod name, and the job identifier.
+```
+kubectl -n <project-namespace> cp /home/data/test_data.csv my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd
+```
+
+For this sharpen example, you must copy (kubectl cp) myscript.sh and the sharpen input file to the PV. If you wish to alter the source code and re-compile, you must also copy the associated source files and the given Makefile.
+
 ### Create a yaml file to pull and deploy your image  
 
 We now create a Kubernetes deployment YAML file. For those with HPC experience, this is akin to creating a batch job script.  This YAML file is technically called the "pod template", where a pod is the smallest deployable unit that can run in a Kubernetes cluster, consisting of one or more containers that share the same network namespace and storage volumes.
 
 Create a YAML file, say sharpen.yml, containing the following text, taking care to ensure both your project-namespace is updated, and the image name is correct.
-
-XXX labes?
-XXX requests AND limits?  I think we do not require limits.
-
 
 ```
 apiVersion: batch/v1
@@ -174,65 +231,6 @@ spec:
          claimName: my-ceph-pvc
 ```
 
-NB this example YAML file includes reference to a file space named `my-ceph-pvc`, where this file space can be "seen" by both the VM and your image.
-
-### Creating a shared file space 
-
-This shared file space is known as a Kubernetes' Persistent Volume (PV), which is a storage resource in the cluster that provides storage to Kubernetes pods. 
-
-To create a PV, we need to make a Persistent Volume Claim (PVC), which specifies the size and access modes (e.g., read/write) needed. NB This storage persists even after the pod has completed or updated.
-
-#### Create a PV via a PVC
-
-A PVC must be submitted to Kubernetes to request the shared storage resources.
-
-Copy the following example PVC into a YAML file named, say, `pvc-spec.yml`.
-
-```
-kind: PersistentVolumeClaim
-apiVersion: v1
-metadata:
- name: my-ceph-pvc
-spec:
- accessModes:
-  - ReadWriteMany
- resources:
-  requests:
-   storage: 2Gi
- storageClassName: csi-cephfs-sc
-```
-and now create the persistent volume, named my-ceph-pvc in this example, via the kubectl command:
-```
-kubectl -n <project-namespace> create pvc-spec.yml
-```
-which can be verified or deleted using
-```
-kubectl -n <project-namespace> get pvc my-ceph-pvc
-kubectl -n <project-namespace> delete pvc my-ceph-pvc
-```
-
-#### Update myscript.sh
-
-Before staging your files to the PVC, remember to update the myscript.sh script.  The default will compile and run the sharpen executable: 
-
-XXX this is not the default!
-
-```
-#!/bin/bash
-cp -r /source/* /app/
-cd /app
-make && ./sharpen
-```
-
-#### Accessing files from PV.
-
-To move files in/out of the persistent volume from your VM via the `kubectl cp` command, remembering to replace the pod name with your pod name, and the job identifier.
-```
-kubectl -n <project-namespace> cp /home/data/test_data.csv my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd
-```
-
-For this sharpen example, you must copy (kubectl cp) myscript.sh and the sharpen input file to the PV. If you wish to alter the source code and re-compile, you must also copy the associated source files and the given Makefile.
-
 #### Deploy image. 
 
 In this example, this will run ./myscript.sh, as set in our docker file via its CMD instruction.
@@ -256,12 +254,12 @@ alias mykubectl='kubectl -n project-namespace'
 ```
 then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
-#### Retrieve results from PV    
+#### Retrieve results from your persistent volume
 ```
 kubectl -n <project-namespace> cp my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd/output.dat /home/data/output.dat
 ```
 
-#### Clean up PV and any stale containers     
+#### Clean up the persistent volume and any stale containers     
 
 ```
 kubectl -n <project-namespace> delete job my-ceph-pvc-job
