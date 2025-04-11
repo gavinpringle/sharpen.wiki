@@ -22,7 +22,7 @@ The following workflow seeks to replicate the traditional HPC application develo
 1. Create and publish a docker image to execute a bash script.  
 2. Login into your GPU-enabled VM  
 3. Create a persistent volume (PV) - a file space the VM and your container share between them - using a PVC YAML files and apply them using kubectl  
-4. Create a YAML batch script for a pod to enable the PV
+4. Create a YAML batch script for a lightweight pod to enable the PV
 5. Create a Yaml batch script to pull and deploy your container image  
 6. Stage files to the PV as required  
     i. myscript.sh and input file  
@@ -250,12 +250,62 @@ then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
 #### Retrieve results from your PV
 
-To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  This is done using the following `kubectl cp` command, remembering to replace the pod name with your pod name, and the job identifier.
+To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  
 
+NB the user must be a pod running at the time to make the PV accessible from the VM.  THis can be the pod with the sharpen image as it may still be running even though the work has completed.  Otherwise, you must create another lightweight pod.
+
+Create a pod description YAML file for a lightweight job, e.g.,
+```
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: lightweight-job-
+  labels:
+    kueue.x-k8s.io/queue-name: <project namespace>-user-queue
+spec:
+  completions: 1
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 1800
+  template:
+    metadata:
+      name: lightweight-pod
+    spec:
+      containers:
+      - name: data-loader
+        image: busybox
+        args: ["sleep", "infinity"]
+        resources:
+          requests:
+            cpu: 1
+            memory: '1Gi'
+          limits:
+            cpu: 1
+            memory: '1Gi'
+        volumeMounts:
+          - mountPath: /mnt/ceph
+            name: volume
+      restartPolicy: Never
+      volumes:
+        - name: volume
+          persistentVolumeClaim:
+            claimName: sharpen-pvc
+```
+Submit this lightweight job: 
+```
+kubectl -n <project-namespace> create -f lightweight-pod-job.yaml
+```
+The PV is now available, so retrieve the output files from the PV, eg.
 ```
 kubectl -n <project-namespace> cp my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd/output.dat /home/data/output.dat
 ```
-
+Check whether the files were transferred successfully
+```
+kubectl -n <project-namespace> exec lightweight-job-<identifier> -- ls /mnt/ceph
+```
+Then delete the lightweight job
+```
+kubectl -n <project-namespace> delete job lightweight-job-<identifier>
+```
 
 #### Clean up the PV and any stale containers     
 
@@ -308,92 +358,13 @@ The workflow above is clunky to resubmit each time to compile and run when perfo
 
 ## Staging data to the PV
 
-If the image is not ssh-enabled, then files can be staged to the PV before running the image; however, there must a pod running to make the PV caccessible. Such a pod typically runs a light-weight job. Once this extra pod is running, the students who wish to edit the source code, remake the executable, update myscript.sh, change the input file, etc., can then copy (`kubectl cp`) the relevant files to the PV.
+If the image is not ssh-enabled, then files can be staged to the PV before running the image; however, there must a pod running to make the PV caccessible. Such a pod typically runs a light-weight job, as detailed above. Once this extra pod is running, the students who wish to edit the source code, remake the executable, update myscript.sh, change the input file, etc., can then copy (`kubectl cp`) the relevant files to the PV.  The lightweight job can persist until the PV is no longer required, although the lightweight job will be automatically killed after 5 days.
 
 The steps are
 * Create a PV
 * Submit lightweight job with PV-mounted pod
 * Update then stage files to PV
-* Delete the lightweight job.
 * Submit job image 
-* Submit lightweight job
 * Copy output files from PV
 * Cleanup
 
-### Create a PV
-
-Request memory from the Ceph server by submitting a PVC to K8s using the following.
-```
-kubectl -n <project-namespace> create -f <pvc-spec-yaml>
-Example PyTorch PersistentVolumeClaim
-kind: PersistentVolumeClaim
-apiVersion: v1
-metadata:
- name: pytorch-pvc
-spec:
- accessModes:
-  - ReadWriteMany
- resources:
-  requests:
-   storage: 2Gi
- storageClassName: csi-cephfs-sc
-```
-
-###Transfer code/data to PV
-
-Check PVC has been created: 
-```
-kubectl -n <project-namespace> get pvc <pv-name>
-```
-Create a pod description YAML file for a lightweight job, e.g.,
-```
-apiVersion: batch/v1
-kind: Job
-metadata:
-  generateName: lightweight-job-
-  labels:
-    kueue.x-k8s.io/queue-name: <project namespace>-user-queue
-spec:
-  completions: 1
-  backoffLimit: 1
-  ttlSecondsAfterFinished: 1800
-  template:
-    metadata:
-      name: lightweight-pod
-    spec:
-      containers:
-      - name: data-loader
-        image: busybox
-        args: ["sleep", "infinity"]
-        resources:
-          requests:
-            cpu: 1
-            memory: '1Gi'
-          limits:
-            cpu: 1
-            memory: '1Gi'
-        volumeMounts:
-          - mountPath: /mnt/ceph
-            name: volume
-      restartPolicy: Never
-      volumes:
-        - name: volume
-          persistentVolumeClaim:
-            claimName: sharpen-pvc
-```
-Submit this lightweight job: 
-```
-kubectl -n <project-namespace> create -f lightweight-pod-job.yaml
-```
-The PV is now available, so copy the required files to the PV, e.g.,
-```
-kubectl -n <project-namespace> cp myscript.sh lightweight-job-<identifier>:/mnt/ceph_rbd/
-```
-Check whether the files were transferred successfully
-```
-kubectl -n <project-namespace> exec lightweight-job-<identifier> -- ls /mnt/ceph
-```
-Then before running the sharpen image, delete the lightweight job
-```
-kubectl -n <project-namespace> delete job lightweight-job-<identifier>
-```
