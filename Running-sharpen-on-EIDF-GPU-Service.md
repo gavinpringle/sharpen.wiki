@@ -22,7 +22,7 @@ The following workflow seeks to replicate the traditional HPC application develo
 1. Create and publish a docker image to execute a bash script.  
 2. Login into your GPU-enabled VM  
 3. Create a persistent volume (PV) - a file space the VM and your container share between them - using a PVC YAML files and apply them using kubectl  
-4. Create a YAML batch script for a lightweight pod to enable the PV
+4. Submit a YAML batch script for a lightweight pod to enable the PV before and after the main jobs are run
 5. Create a Yaml batch script to pull and deploy your container image  
 6. Stage files to the PV as required  
     i. myscript.sh and input file  
@@ -30,8 +30,9 @@ The following workflow seeks to replicate the traditional HPC application develo
 7. Edits/compilations/test runs/etc  
     i. edit source and Makefile files for the PV
     ii. edit myscript.sh to reflect work required: `make`, `run`, or `make && run`.  
-    iii. create "batch scripts" using YAML files and submit them to run using kubectl   
-8. Retrieve results from the PV
+8. Repeatedly submit YAML scripts to pull and deploy your image 
+9. Retrieve results from the PV
+10. If there's remaining work, return to 6.
 9. Clean up the persistent and any stale containers     
 
 
@@ -39,7 +40,16 @@ The following workflow seeks to replicate the traditional HPC application develo
 
 Here we detail each step in the workflow above using sharpen as the exercise.
 
-If you wish to use an existing container image built for this sharpen exercise, jump to the subsection below entitled "Login into your GPU-enabled VM".
+If you wish to **use an existing container image** built for this sharpen exercise, jump to the subsection below entitled "Login into your GPU-enabled VM".
+
+The stages are as follows
+* Create and publish docker image  
+* Login into your GPU-enabled VM    
+* Creating a shared file space  
+* Submit job to enable shared file space  
+* Submit job to pull and deploy sharpen image on GPUs  
+* Access output  
+* Clean up  
 
 ### Create and publish a docker image to execute a bash script.
 
