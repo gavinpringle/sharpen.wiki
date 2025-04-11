@@ -21,17 +21,18 @@ The following workflow seeks to replicate the traditional HPC application develo
 
 1. Create and publish a docker image to execute a bash script.  
 2. Login into your GPU-enabled VM  
-3. Create a YAML batch script to pull and deploy your container image  
-4. Create a persistent volume - a file space the VM and your container share between them - using a PVC YAML files and apply them using kubectl  
-5. Stage files to the persistent volume as required  
+3. Create a persistent volume (PV) - a file space the VM and your container share between them - using a PVC YAML files and apply them using kubectl  
+4. Create a YAML batch script for a pod to enable the PV
+5. Create a Yaml batch script to pull and deploy your container image  
+6. Stage files to the PV as required  
     i. myscript.sh and input file  
     ii. source files and Makefile if re-compiling  
-6. Edits/compilations/test runs/etc  
-    i. edit source and Makefile files for the persistent volume
+7. Edits/compilations/test runs/etc  
+    i. edit source and Makefile files for the PV
     ii. edit myscript.sh to reflect work required: `make`, `run`, or `make && run`.  
     iii. create "batch scripts" using YAML files and submit them to run using kubectl   
-7. Retrieve results from the persistent volume
-8. Clean up the persistent and any stale containers     
+8. Retrieve results from the PV
+9. Clean up the persistent and any stale containers     
 
 
 ## Sharpen exercise
@@ -137,11 +138,11 @@ Note your the name of your project-namespace, as you will need it later.
 
 Our VM and our image do not, by default, share file space; however, we would like to retrieve any output, at the very least.
 
-This shared file space is known as a Kubernetes' Persistent Volume, which is a storage resource in the cluster that provides storage to Kubernetes "pods", where a pod is a set of one or more docker containers (and their storage volumes) that share resources.
+This shared file space is known as a Kubernetes' PV, which is a storage resource in the cluster that provides storage to Kubernetes "pods", where a pod is a set of one or more docker containers (and their storage volumes) that share resources.
 
-To create a persistent volume, we need to make a Persistent Volume Claim (PVC), which specifies the size and access modes (e.g., read/write) needed. NB This storage persists even after the pod has completed or updated.
+To create a PV, we need to make a Persistent Volume Claim (PVC), which specifies the size and access modes (e.g., read/write) needed. NB This storage persists even after the pod has completed or updated.
 
-#### Create a persistent volume via a PVC
+#### Create a PV via a PVC
 
 A PVC must be submitted to Kubernetes to request the shared storage resources.
 
@@ -160,7 +161,7 @@ spec:
    storage: 2Gi
  storageClassName: csi-cephfs-sc
 ```
-and now create the persistent volume, named my-ceph-pvc in this example, via the kubectl command:
+and now create the PV, named my-ceph-pvc in this example, via the kubectl command:
 ```
 kubectl -n <project-namespace> create pvc-spec.yml
 ```
@@ -247,16 +248,16 @@ alias mykubectl='kubectl -n project-namespace'
 ```
 then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
-#### Retrieve results from your persistent volume
+#### Retrieve results from your PV
 
-To access the output file from this sharpen example, copy the output.dat file from the persistent volume to your VM.  This is done using the following `kubectl cp` command, remembering to replace the pod name with your pod name, and the job identifier.
+To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  This is done using the following `kubectl cp` command, remembering to replace the pod name with your pod name, and the job identifier.
 
 ```
 kubectl -n <project-namespace> cp my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd/output.dat /home/data/output.dat
 ```
 
 
-#### Clean up the persistent volume and any stale containers     
+#### Clean up the PV and any stale containers     
 
 ```
 kubectl -n <project-namespace> delete job my-ceph-pvc-job
@@ -272,9 +273,7 @@ Details of what to ask for when creating accounts for students.
 
 Avoid sharing groups/accounts/GPUs/etc, for security reasons.
 
-### Rapid edit/compile/test cycle
 
-The workflow above is clunky to resubmit each time to compile and run when performing a rapid edit/compile cycle.  As such, first create a new image which permits ssh access, then change myscript.sh and use a `sleep` command.  This will keep the container running and then you can use another terminal to ssh into the container and then edit/compile on the command line.  Note, containers persist until CMD returns or the associated wall clock is reached (5 days default).  NB enabling ssh access comes with its own security issues and is not recommended.
 
 ## Choosing the starting image
 
@@ -303,132 +302,98 @@ alias mykubectl='kubectl -n project-namespace'
 ```
 then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`.
 
+## Rapid edit/compile/test cycle
+
+The workflow above is clunky to resubmit each time to compile and run when performing a rapid edit/compile cycle.  As such, first create a new image which permits ssh access, then change myscript.sh and use a `sleep` command.  This will keep the container running and then you can use another terminal to ssh into the container and then edit/compile on the command line.  Note, containers persist until CMD returns or the associated wall clock is reached (5 days default).  NB enabling ssh access comes with its own security issues and is not recommended.
+
 ## Staging data to the PV
+
+If the image is not ssh-enabled, then files can be staged to the PV before running the image; however, there must a pod running to make the PV caccessible. Such a pod typically runs a light-weight job. Once this extra pod is running, the students who wish to edit the source code, remake the executable, update myscript.sh, change the input file, etc., can then copy (`kubectl cp`) the relevant files to the PV.
+
+The steps are
+* Create a PV
+* Submit lightweight job with PV-mounted pod
+* Update then stage files to PV
+* Delete the lightweight job.
+* Submit job image 
+* Submit lightweight job
+* Copy output files from PV
+* Cleanup
+
+### Create a PV
+
+Request memory from the Ceph server by submitting a PVC to K8s using the following.
 ```
-kubectl -n <project-namespace> cp /home/data/test_data.csv my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd
-```
-
-For this sharpen example, if the students wish to edit the source code, remake the executable, update myscript.sh, and/or change the input file, they must copy (kubectl cp) the relevant files to the PV.  However, to move the files you need the job id and the pod name, which is not known until the job is submitted.  This issue is being investigated.
-
-# Appendix
-
-## Running on Cirrus
-
-The commands to make sharpen on Cirrus were as follows
-
-```
-module load gcc
-module load nvidia/nvhpc
-cd src sharpen/src/C_GPU; make clean; make
-```
-
-To ensure a near-identical port, the effort of the two module commands were noted.  These results were used to pick the target extant image used above.
-
-```
->module load gcc
-
-set GCC_LEVEL 10.2.0
-set GCC_CURPATH /work/y07/shared/cirrus-software/gcc/$GCC_LEVEL
-set GCC_MODULEPATH $GCC_CURPATH/modules
-prepend-path PATH $GCC_CURPATH/bin
-append-path MANPATH $GCC_CURPATH/share/man
-prepend-path CPATH $GCC_CURPATH/include
-prepend-path LIBRARY_PATH $GCC_CURPATH/lib
-prepend-path LIBRARY_PATH $GCC_CURPATH/lib64
-prepend-path LD_LIBRARY_PATH $GCC_CURPATH/lib
-prepend-path LD_LIBRARY_PATH $GCC_CURPATH/lib64
-
->module load nvidia/nvhpc
-
-set version 24.5
-set nvhome /work/y07/shared/cirrus-software/nvidia/hpcsdk-$version
-set target Linux_x86_64
-
-set nvcudaver 12.4
-set nvcudadir $nvhome/$target/$version/cuda
-set nvcompdir $nvhome/$target/$version/compilers
-set nvmathdir $nvhome/$target/$version/math_libs
-set nvcommdir $nvhome/$target/$version/comm_libs
-set nvompdir $nvcommdir/$nvcudaver/openmpi4/openmpi-4.1.5
-
-setenv NVHPC $nvhome
-setenv NVHPC_ROOT $nvhome/$target/$version
-setenv CC $nvcompdir/bin/nvc
-setenv CXX $nvcompdir/bin/nvc++
-setenv FC $nvcompdir/bin/nvfortran
-setenv F90 $nvcompdir/bin/nvfortran
-setenv F77 $nvcompdir/bin/nvfortran
-setenv CPP cpp
-
-prepend-path PATH $nvcudadir/bin
-prepend-path PATH $nvcompdir/bin
-prepend-path PATH $nvompdir/bin
-prepend-path PATH $nvcompdir/extras/qd/bin
-
-prepend-path LD_LIBRARY_PATH $nvcudadir/lib64
-prepend-path LD_LIBRARY_PATH $nvcudadir/$nvcudaver/extras/CUPTI/lib64
-prepend-path LD_LIBRARY_PATH $nvcompdir/extras/qd/lib
-prepend-path LD_LIBRARY_PATH $nvcompdir/lib
-prepend-path LD_LIBRARY_PATH $nvmathdir/lib64
-prepend-path LD_LIBRARY_PATH $nvompdir/lib
-prepend-path LD_LIBRARY_PATH $nvcommdir/nccl/lib
-prepend-path LD_LIBRARY_PATH $nvcommdir/nvshmem/lib
-
-prepend-path CPATH $nvmathdir/include
-prepend-path CPATH $nvompdir/include
-prepend-path CPATH $nvcommdir/nccl/include
-prepend-path CPATH $nvcommdir/nvshmem/include
-prepend-path CPATH $nvcompdir/extras/qd/include/qd
-
-prepend-path MANPATH $nvcompdir/man
-
-setenv OPAL_PREFIX $nvompdir
+kubectl -n <project-namespace> create -f <pvc-spec-yaml>
+Example PyTorch PersistentVolumeClaim
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+ name: pytorch-pvc
+spec:
+ accessModes:
+  - ReadWriteMany
+ resources:
+  requests:
+   storage: 2Gi
+ storageClassName: csi-cephfs-sc
 ```
 
-The output of the build process was also probed:
+###Transfer code/data to PV
 
+Check PVC has been created: 
 ```
->cd src sharpen/src/C_GPU; make clean; make
-
-[gavin@cirrus-login3 C-GPU]$ make clean
-rm -f dosharpen.o dosharpenpixel.o filter.o sharpen.o cio.o utilities.o sharpen core
-[gavin@cirrus-login3 C-GPU]$ make clean
-rm -f dosharpen.o dosharpenpixel.o filter.o sharpen.o cio.o utilities.o sharpen core
-[gavin@cirrus-login3 C-GPU]$ make
-nvcc -arch=sm_70 -g -DC_SERIAL_PRACTICAL -dc -c dosharpen.cu
-nvcc -arch=sm_70 -g -DC_SERIAL_PRACTICAL -dc -c dosharpenpixel.cu
-nvcc -arch=sm_70 -g -DC_SERIAL_PRACTICAL -dc -c filter.cu
-nvcc -arch=sm_70 -g -DC_SERIAL_PRACTICAL -dc -c sharpen.cu
-nvcc -arch=sm_70 -g -DC_SERIAL_PRACTICAL -dc -c cio.cu
-nvcc -arch=sm_70 -g -DC_SERIAL_PRACTICAL -dc -c utilities.cu
-nvcc -o sharpen dosharpen.o dosharpenpixel.o filter.o sharpen.o cio.o utilities.o -arch=sm_70 -g -lm
+kubectl -n <project-namespace> get pvc <pv-name>
 ```
-
-The `-arch=sm_70` compile option ensures that the binary produced is compatible with the NVIDIA Volta architecture.
-
+Create a pod description YAML file for a lightweight job, e.g.,
 ```
-[gavin@cirrus-login3 C-GPU]$ grep device *.cu
-dosharpen.cu: *  parallelised using CUDA for a GPU device. The CPU reads in the
-dosharpen.cu: *  device memory on the GPU. CUDA kernels are launched on the GPU and
-dosharpenpixel.cu:__device__
-filter.cu:__device__
-sharpen.cu: *  parallelised using CUDA for a GPU device. The CPU reads in the
-sharpen.cu: *  device memory on the GPU. CUDA kernels are launched on the GPU and
-[gavin@cirrus-login3 C-GPU]$ nvcc --version
-nvcc: NVIDIA (R) Cuda compiler driver
-Copyright (c) 2005-2024 NVIDIA Corporation
-Built on Thu_Mar_28_02:18:24_PDT_2024
-Cuda compilation tools, release 12.4, V12.4.131
-Build cuda_12.4.r12.4/compiler.34097967_0
-[gavin@cirrus-login3 C-GPU]$ ldd sharpen
-        linux-vdso.so.1 (0x00007ffe11f43000)
-        librt.so.1 => /lib64/librt.so.1 (0x00007fc030232000)
-        libpthread.so.0 => /lib64/libpthread.so.0 (0x00007fc030012000)
-        libdl.so.2 => /lib64/libdl.so.2 (0x00007fc02fe0e000)
-        libstdc++.so.6 => /work/y07/shared/cirrus-software/gcc/10.2.0/lib64/libstdc++.so.6 (0x00007fc02fa3b000)
-        libm.so.6 => /lib64/libm.so.6 (0x00007fc02f6b9000)
-        libgcc_s.so.1 => /work/y07/shared/cirrus-software/gcc/10.2.0/lib64/libgcc_s.so.1 (0x00007fc02f4a1000)
-        libc.so.6 => /lib64/libc.so.6 (0x00007fc02f0dc000)
-        /lib64/ld-linux-x86-64.so.2 (0x00007fc03043a000)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: lightweight-job-
+  labels:
+    kueue.x-k8s.io/queue-name: <project namespace>-user-queue
+spec:
+  completions: 1
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 1800
+  template:
+    metadata:
+      name: lightweight-pod
+    spec:
+      containers:
+      - name: data-loader
+        image: busybox
+        args: ["sleep", "infinity"]
+        resources:
+          requests:
+            cpu: 1
+            memory: '1Gi'
+          limits:
+            cpu: 1
+            memory: '1Gi'
+        volumeMounts:
+          - mountPath: /mnt/ceph
+            name: volume
+      restartPolicy: Never
+      volumes:
+        - name: volume
+          persistentVolumeClaim:
+            claimName: sharpen-pvc
 ```
-
+Submit this lightweight job: 
+```
+kubectl -n <project-namespace> create -f lightweight-pod-job.yaml
+```
+The PV is now available, so copy the required files to the PV, e.g.,
+```
+kubectl -n <project-namespace> cp myscript.sh lightweight-job-<identifier>:/mnt/ceph_rbd/
+```
+Check whether the files were transferred successfully
+```
+kubectl -n <project-namespace> exec lightweight-job-<identifier> -- ls /mnt/ceph
+```
+Then before running the sharpen image, delete the lightweight job
+```
+kubectl -n <project-namespace> delete job lightweight-job-<identifier>
+```
