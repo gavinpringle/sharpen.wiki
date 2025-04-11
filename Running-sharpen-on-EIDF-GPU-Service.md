@@ -366,8 +366,7 @@ Before staging your files to the PVC, remember to update the myscript.sh script.
 
 ```
 #!/bin/bash
-#cp -r /source/* /app/
-#cd /app
+#cp /mnt/ceph/* /app/.
 #make
 ./sharpen
 ```
