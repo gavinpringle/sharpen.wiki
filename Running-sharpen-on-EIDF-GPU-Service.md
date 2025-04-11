@@ -173,21 +173,6 @@ kubectl -n <project-namespace> delete pvc my-ceph-pvc
 
 
 
-#### Update myscript.sh
-
-Before staging your files to the PVC, remember to update the myscript.sh script.  The default will compile and run the sharpen executable: 
-
-XXX this is not the default!
-
-```
-#!/bin/bash
-cp -r /source/* /app/
-cd /app
-make && ./sharpen
-```
-
-
-
 ### Create a yaml file to pull and deploy your image  
 
 We now create a Kubernetes deployment YAML file. For those with HPC experience, this is akin to creating a batch job script.  This YAML file is called the "pod template".
@@ -367,4 +352,17 @@ The steps are
 * Submit job image 
 * Copy output files from PV
 * Cleanup
+
+### Update myscript.sh
+
+Before staging your files to the PVC, remember to update the myscript.sh script.  The default (below) will only run the sharpen executable: 
+
+```
+#!/bin/bash
+#cp -r /source/* /app/
+#cd /app
+#make
+./sharpen
+```
+
 
