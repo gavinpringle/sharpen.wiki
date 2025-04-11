@@ -46,8 +46,8 @@ The stages are as follows
 * Create and publish docker image  
 * Login into your GPU-enabled VM    
 * Creating a shared file space  
-* Submit job to enable shared file space  
-* Submit job to pull and deploy sharpen image on GPUs  
+* Submit lightweight job to enable shared file space  
+* Submit sharpen job to pull and deploy sharpen image 
 * Access output  
 * Clean up  
 
@@ -240,13 +240,15 @@ alias mykubectl='kubectl -n project-namespace'
 ```
 then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
-#### Retrieve results from your PV
+### Retrieve results from your PV
 
 To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  
 
-NB the user must be a pod running at the time to make the PV accessible from the VM.  THis can be the pod with the sharpen image as it may still be running even though the work has completed.  Otherwise, you must create another lightweight pod.
+NB the user must be a pod running at the time to make the PV accessible from the VM.  This can be the pod with the sharpen image as it may still be running even though the work has completed.  Otherwise, you must create another lightweight pod.
 
-Create a pod description YAML file for a lightweight job, e.g.,
+#### Submit a lightweight pod to access the PV
+
+Create a pod description YAML file for a lightweight job.  Here, copy the following script into a file named `lightweight-pod-job.yaml`, remembering to update project-namespace
 ```
 apiVersion: batch/v1
 kind: Job
@@ -286,7 +288,7 @@ Submit this lightweight job:
 ```
 kubectl -n <project-namespace> create -f lightweight-pod-job.yaml
 ```
-The PV is now available, so retrieve the output files from the PV, eg.
+The PV is now available, so retrieve the output files from the PV, e.g.
 ```
 kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat /home/data/output.dat
 ```
@@ -299,7 +301,7 @@ Then delete the lightweight job
 kubectl -n <project-namespace> delete job lightweight-job-<identifier>
 ```
 
-#### Clean up the PV and any stale containers     
+### Clean up the PV and any stale containers     
 
 ```
 kubectl -n <project-namespace> delete job sharpen-pvc-job
