@@ -152,7 +152,7 @@ Copy the following example PVC into a YAML file named, say, `pvc-spec.yml`.
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
- name: my-ceph-pvc
+ name: sharpen-pvc
 spec:
  accessModes:
   - ReadWriteMany
@@ -161,14 +161,14 @@ spec:
    storage: 2Gi
  storageClassName: csi-cephfs-sc
 ```
-and now create the PV, named my-ceph-pvc in this example, via the kubectl command:
+and now create the PV, named sharpen-pvc in this example, via the kubectl command:
 ```
 kubectl -n <project-namespace> create pvc-spec.yml
 ```
 which can be verified or deleted using
 ```
-kubectl -n <project-namespace> get pvc my-ceph-pvc
-kubectl -n <project-namespace> delete pvc my-ceph-pvc
+kubectl -n <project-namespace> get pvc sharpen-pvc
+kubectl -n <project-namespace> delete pvc sharpen-pvc
 ```
 
 
@@ -207,7 +207,7 @@ spec:
    volumes:
      - name: volume
        persistentVolumeClaim:
-         claimName: my-ceph-pvc
+         claimName: sharpen-pvc
 ```
 
 #### Deploy image. 
@@ -216,16 +216,13 @@ In this example, this will run ./myscript.sh, as set in our docker file via its 
 ```
 kubectl -n <project-namespace> create -f sharpen.yml
 ```
+Display your jobs and their given identifiers: `kubectl -n <project-namespace> get jobs`.
 
-Running `kubectl -n <project-namespace> get jobs` to display your jobs and their given identifier.
-
-Running `kubectl -n <project-namespace> get pods` to display your running pods along with their given name.
+Display your running pods and their given names: `kubectl -n <project-namespace> get pods`.
 
 Inspect your job further using the command `kubectl -n <project-namespace> describe job sharpen-job-<identifier>`, updating the job name accordingly.
 
-You can delete your job with `kubectl -n <project-namespace> delete job sharpen-job-<identifier>`, again updating the job name accordingly.
-
-Running `kubectl -n <project-namespace> get pods` to display your running pods along with their given name.
+Delete your job with `kubectl -n <project-namespace> delete job sharpen-job-<identifier>`, again updating the job name accordingly.
 
 Using your project-namespace, feel free to set-up an alias to save typing:
 ```
@@ -281,7 +278,7 @@ kubectl -n <project-namespace> create -f lightweight-pod-job.yaml
 ```
 The PV is now available, so retrieve the output files from the PV, eg.
 ```
-kubectl -n <project-namespace> cp my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd/output.dat /home/data/output.dat
+kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph_rbd/output.dat /home/data/output.dat
 ```
 Check whether the files were transferred successfully
 ```
@@ -295,8 +292,8 @@ kubectl -n <project-namespace> delete job lightweight-job-<identifier>
 #### Clean up the PV and any stale containers     
 
 ```
-kubectl -n <project-namespace> delete job my-ceph-pvc-job
-kubectl -n <project-namespace> delete pvc my-ceph-pvc
+kubectl -n <project-namespace> delete job sharpen-pvc-job
+kubectl -n <project-namespace> delete pvc sharpen-pvc
 ```
 # For course coordinators
 
