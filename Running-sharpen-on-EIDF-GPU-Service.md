@@ -185,14 +185,7 @@ cd /app
 make && ./sharpen
 ```
 
-#### Accessing files from PV.
 
-To move files in/out of the persistent volume from your VM via the `kubectl cp` command, remembering to replace the pod name with your pod name, and the job identifier.
-```
-kubectl -n <project-namespace> cp /home/data/test_data.csv my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd
-```
-
-For this sharpen example, you must copy (kubectl cp) myscript.sh and the sharpen input file to the PV. If you wish to alter the source code and re-compile, you must also copy the associated source files and the given Makefile.
 
 ### Create a yaml file to pull and deploy your image  
 
@@ -255,9 +248,13 @@ alias mykubectl='kubectl -n project-namespace'
 then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
 #### Retrieve results from your persistent volume
+
+To access the output file from this sharpen example, copy the output.dat file from the persistent volume to your VM.  This is done using the following `kubectl cp` command, remembering to replace the pod name with your pod name, and the job identifier.
+
 ```
 kubectl -n <project-namespace> cp my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd/output.dat /home/data/output.dat
 ```
+
 
 #### Clean up the persistent volume and any stale containers     
 
@@ -298,8 +295,20 @@ by adding the key `nodeSelector` at the bottom of the job submission yaml file, 
       nodeSelector:
         nvidia.com/gpu.product: NVIDIA-A100-SXM4-40GB-MIG-1g.5gb
 ```
+## Alias 
 
-Using alias to pass the `-n <project-namespace` is more straight-forward than the method of sudo editing the kubernetes/config file.
+Repeatedly typing `-n project-namespace` is a pain, but the workaround currently suggested by the user guide is fiddly and involves sudo editing the kubernetes/config file. As such, we suggest students use an alias: 
+```
+alias mykubectl='kubectl -n project-namespace'
+```
+then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`.
+
+## Staging data to the PV
+```
+kubectl -n <project-namespace> cp /home/data/test_data.csv my-ceph-pvc-job-<identifier>:/mnt/ceph_rbd
+```
+
+For this sharpen example, if the students wish to edit the source code, remake the executable, update myscript.sh, and/or change the input file, they must copy (kubectl cp) the relevant files to the PV.  However, to move the files you need the job id and the pod name, which is not known until the job is submitted.  This issue is being investigated.
 
 # Appendix
 
