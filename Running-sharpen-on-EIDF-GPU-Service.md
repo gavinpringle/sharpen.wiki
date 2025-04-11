@@ -288,7 +288,7 @@ kubectl -n <project-namespace> create -f lightweight-pod-job.yaml
 ```
 The PV is now available, so retrieve the output files from the PV, eg.
 ```
-kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph_rbd/output.dat /home/data/output.dat
+kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat /home/data/output.dat
 ```
 Check whether the files were transferred successfully
 ```
