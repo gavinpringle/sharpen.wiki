@@ -131,13 +131,13 @@ Now attend to any ubuntu maintenance as required, e.g. update, upgrade, but reme
 ```
 sudo apt-get update
 ```
-Note your the name of your project-namespace.
+Note your the name of your project-namespace, as you will need it later.
 
 ### Creating a shared file space 
 
 Our VM and our image do not, by default, share file space; however, we would like to retrieve any output, at the very least.
 
-This shared file space is known as a Kubernetes' Persistent Volume, which is a storage resource in the cluster that provides storage to Kubernetes pods. 
+This shared file space is known as a Kubernetes' Persistent Volume, which is a storage resource in the cluster that provides storage to Kubernetes "pods", where a pod is a set of one or more docker containers (and their storage volumes) that share resources.
 
 To create a persistent volume, we need to make a Persistent Volume Claim (PVC), which specifies the size and access modes (e.g., read/write) needed. NB This storage persists even after the pod has completed or updated.
 
@@ -196,7 +196,7 @@ For this sharpen example, you must copy (kubectl cp) myscript.sh and the sharpen
 
 ### Create a yaml file to pull and deploy your image  
 
-We now create a Kubernetes deployment YAML file. For those with HPC experience, this is akin to creating a batch job script.  This YAML file is technically called the "pod template", where a pod is the smallest deployable unit that can run in a Kubernetes cluster, consisting of one or more containers that share the same network namespace and storage volumes.
+We now create a Kubernetes deployment YAML file. For those with HPC experience, this is akin to creating a batch job script.  This YAML file is called the "pod template".
 
 Create a YAML file, say sharpen.yml, containing the following text, taking care to ensure both your project-namespace is updated, and the image name is correct.
 
