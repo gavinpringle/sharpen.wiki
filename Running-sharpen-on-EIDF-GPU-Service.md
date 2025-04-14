@@ -5,8 +5,6 @@ This document describes how to deploy sharpen on the EIDF GPU Service.
 
 NB In all the examples in this document, take care to replace my username, `gp-eidfstaff`, with your own username, and replace my project code, `eidf114`, with your own project code.
 
-# For students
-
 ## Overview of the GPU Service
 
 The EIDF GPU Service uses nvidia GPUs: 32 H100 80GB GPUs and 223 A100 GPUs, where the latter is in various multi-use and single-use GPU configurations.
@@ -36,7 +34,7 @@ The following workflow seeks to replicate the traditional HPC application develo
 9. Clean up the persistent and any stale containers     
 
 
-## Sharpen exercise
+# Sharpen exercise
 
 Here we detail each step in the workflow above using sharpen as the exercise.
 
@@ -51,15 +49,15 @@ The stages are as follows
 * Access output  
 * Clean up  
 
-### Create and publish a docker image to execute a bash script.
+# Create and publish a docker image to execute a bash script.
 
-#### Install docker
+## Install docker
 
 First, you must install docker locally on your laptop: https://docs.docker.com/get-started/get-docker/.
 
 Now create an account with docker so you can publish your own images.
 
-#### Create your image
+## Create your image
 
 Firstly, create a folder to hold the files that are required by your docker.  For this exercise, this must include the source file, the makefile, and the input (image) file.
 
@@ -95,14 +93,14 @@ where `./myscript.sh`, can be used to `make`, or `run`, or `make` and then `run`
 
 * The `CMD` command specifies the command to run.   It can only be one command.  Here, this one command is your own script which itself can include multiple commands.
 
-#### Build the Docker image
+## Build the Docker image
 
 Navigate to the directory containing your Dockerfile and run the following command, which builds the Docker image and tags it as my-sharpen-app:
 ```
 docker build -t my-sharpen-app.
 ```
 
-#### Publish your docker image.
+## Publish your docker image.
 
 Publishing your Docker image involves pushing it to a container registry.  For this example, we shall use the Docker Hub.  To create your own Docker Hub account, visit: https://app.docker.com/signup
 
@@ -127,7 +125,7 @@ Finally, verify that your image has been successfully pushed by browsing your Do
 
 
 
-### Login into your GPU-enabled VM  
+# Login into your GPU-enabled VM  
 
 Using ssh from a terminal on your laptop:
 ```
@@ -144,7 +142,7 @@ sudo apt-get update
 ```
 Note your the name of your project-namespace, as you will need it later.
 
-### Creating a shared file space 
+# Creating a shared file space 
 
 Our VM and our image do not, by default, share file space; however, we would like to retrieve any output, at the very least.
 
@@ -152,7 +150,7 @@ This shared file space is known as a Kubernetes' PV, which is a storage resource
 
 To create a PV, we need to make a Persistent Volume Claim (PVC), which specifies the size and access modes (e.g., read/write) needed. NB This storage persists even after the pod has completed or updated.
 
-#### Create a PV via a PVC
+## Create a PV via a PVC
 
 A PVC must be submitted to Kubernetes to request the shared storage resources.
 
@@ -183,7 +181,7 @@ kubectl -n <project-namespace> delete pvc sharpen-pvc
 
 
 
-### Create a yaml file to pull and deploy your image  
+# Create a yaml file to pull and deploy your image  
 
 We now create a Kubernetes deployment YAML file. For those with HPC experience, this is akin to creating a batch job script.  This YAML file is called the "pod template".
 
@@ -220,7 +218,7 @@ spec:
          claimName: sharpen-pvc
 ```
 
-#### Deploy image. 
+## Deploy image. 
 
 In this example, this will run ./myscript.sh, as set in our docker file via its CMD instruction.
 ```
@@ -240,13 +238,13 @@ alias mykubectl='kubectl -n project-namespace'
 ```
 then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
-### Retrieve results from your PV
+# Retrieve results from your PV
 
 To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  
 
 NB the user must be a pod running at the time to make the PV accessible from the VM.  This can be the pod with the sharpen image as it may still be running even though the work has completed.  Otherwise, you must create another lightweight pod.
 
-#### Submit a lightweight pod to access the PV
+## Submit a lightweight pod to access the PV
 
 Create a pod description YAML file for a lightweight job.  Here, copy the following script into a file named `lightweight-pod-job.yaml`, remembering to update project-namespace
 ```
@@ -301,7 +299,7 @@ Then delete the lightweight job
 kubectl -n <project-namespace> delete job lightweight-job-<identifier>
 ```
 
-### Clean up the PV and any stale containers     
+# Clean up the PV and any stale containers     
 
 ```
 kubectl -n <project-namespace> delete job sharpen-pvc-job
