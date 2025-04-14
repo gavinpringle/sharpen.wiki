@@ -103,9 +103,9 @@ docker build -t my-sharpen-app .
 
 Publishing your Docker image involves pushing it to a container registry.  For this example, we shall use the Docker Hub.  To create your own Docker Hub account, visit: https://app.docker.com/signup
 
-Firstly, add a second tag to your image with your repository name, remembering to replace `gavinjpringle` with your own dockerhub username.
+Firstly, update your tag with your repository name, remembering to replace `gavinjpringle` with your own dockerhub username.
 ```
-docker tag gavinjpringle/my-sharpen-app:latest
+docker tag my-sharpen-app gavinjpringle/my-sharpen-app:latest
 ```
 
 Secondly use the docker login command to log in to your Docker Hub account, where you will be prompted to enter your Docker Hub username and password.
@@ -113,9 +113,9 @@ Secondly use the docker login command to log in to your Docker Hub account, wher
 docker login
 ```
 
-Thirdly, use the docker `push` command to upload your image to the specified repository on Docker Hub.
+Thirdly, use the docker `push` command to upload your image to the specified repository on Docker Hub, remembering to replace `gavinjpringle` with your own docker hub username.
 ```
-docker push your-dockerhub-username/my-sharpen-app:latest
+docker push gavinjpringle/my-sharpen-app:latest
 ```
 
 Finally, verify that your image has been successfully pushed by browsing your Docker Hub repository page.
@@ -153,7 +153,7 @@ To create a PV, we need to make a Persistent Volume Claim (PVC), which specifies
 
 A PVC must be submitted to Kubernetes to request the shared storage resources.
 
-Copy the following example PVC into a YAML file named, say, `pvc-spec.yml`.
+Copy the following example PVC into a YAML file named, say, `pvc-spec.yml`.  This will create a PV namned `sharpen-pvc`.
 
 ```
 kind: PersistentVolumeClaim
@@ -168,7 +168,7 @@ spec:
    storage: 2Gi
  storageClassName: csi-cephfs-sc
 ```
-and now create the PV, named sharpen-pvc in this example, via the kubectl command:
+and now create the PV via the kubectl command:
 ```
 kubectl -n <project-namespace> create pvc-spec.yml
 ```
@@ -184,7 +184,7 @@ kubectl -n <project-namespace> delete pvc sharpen-pvc
 
 We now create a Kubernetes deployment YAML file. For those with HPC experience, this is akin to creating a batch job script.  This YAML file is called the "pod template".
 
-Create a YAML file, say sharpen.yml, containing the following text, taking care to ensure both your project-namespace is updated, and the image name is correct.
+Create a YAML file, say sharpen.yml, containing the following text, taking care to ensure both your project-namespace is updated, and the image name `docker.io/gavinjpringle/my-sharpen-app` has been updated.
 
 ```
 apiVersion: batch/v1
@@ -201,7 +201,7 @@ spec:
   spec:
    containers:
    - name: my-sharpen-app
-     image: your-dockerhub-username/my-sharpen-app:latest
+     image: docker.io/gavinjpringle/my-sharpen-app
      resources:
       requests:
        cpu: 2
