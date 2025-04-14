@@ -59,10 +59,9 @@ Now create an account with docker so you can publish your own images.
 
 ## Create your image
 
-Firstly, create a folder to hold the files that are required by your docker.  For this exercise, this must include the source file, the makefile, and the input (image) file.
+Firstly, create a folder to hold the files that are required by your docker.  For this exercise, this must include the 6 source files, 2 header files, the makefile, the input file `fuzzy.pgm`, and the myscript.sh file. 
 
-Then create a docker file in this folder. Here is the suggest docker file to build your container image for the sharpen exercise.   The following text is stored in a file named `docker` (no extension).
-
+Then create a docker file in this folder, named 'Dockerfile' (no extension), and copy in the text below to build your container image for the sharpen exercise.
 ```
 FROM nvidia/cuda:11.8.0-devel-ubuntu20.04
 # update and install
@@ -79,7 +78,7 @@ RUN make
 CMD ["./myscript.sh"]
 ```
 
-where `./myscript.sh`, can be used to `make`, or `run`, or `make` and then `run`.  (It could also just `sleep` to enable you to ssh into the container, but this would require extra RUN commands to permit ssh access, and introduces security issues.)
+where `./myscript.sh` executes the binary (default), but can be used to `make` the binary, or `make` and then execute the binary.    (It could also just `sleep` to enable you to ssh into the container, but this would require extra RUN commands to permit ssh access, and introduces security issues.)
 
 * `FROM` employs an existing docker container from nvidia.  This one is larger than other images as it includes compilers and libraries to build executables. Compilation _could_ be done in the VM; however, building within the container avoids any probable mismatches between the container environment and the VM environment.
 
@@ -97,16 +96,16 @@ where `./myscript.sh`, can be used to `make`, or `run`, or `make` and then `run`
 
 Navigate to the directory containing your Dockerfile and run the following command, which builds the Docker image and tags it as my-sharpen-app:
 ```
-docker build -t my-sharpen-app.
+docker build -t my-sharpen-app .
 ```
 
 ## Publish your docker image.
 
 Publishing your Docker image involves pushing it to a container registry.  For this example, we shall use the Docker Hub.  To create your own Docker Hub account, visit: https://app.docker.com/signup
 
-Firstly, add a second tag to your image with your repository name.
+Firstly, add a second tag to your image with your repository name, remembering to replace `gavinjpringle` with your own dockerhub username.
 ```
-docker tag your-dockerhub-username/my-sharpen-app:latest
+docker tag gavinjpringle/my-sharpen-app:latest
 ```
 
 Secondly use the docker login command to log in to your Docker Hub account, where you will be prompted to enter your Docker Hub username and password.
