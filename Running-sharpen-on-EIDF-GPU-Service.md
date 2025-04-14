@@ -20,7 +20,7 @@ The following workflow seeks to replicate the traditional HPC application develo
 1. Create and publish a docker image to execute a bash script.  
 2. Login into your GPU-enabled VM  
 3. Create a persistent volume (PV) - a file space the VM and your container share between them - using a PVC YAML files and apply them using kubectl  
-4. Submit a YAML batch script for a lightweight pod to enable the PV before and after the main jobs are run
+4. Submit a YAML batch script for a long-running lightweight pod to enable the PV before and after the main jobs have been run
 5. Create a Yaml batch script to pull and deploy your container image  
 6. Stage files to the PV as required  
     i. myscript.sh and input file  
