@@ -13,6 +13,21 @@ It is hosted on multiple HPE Apollo 6500 Gen10 servers, each of which offers 8 G
 
 Users can employ 8 GPUs at most, with access to both MIG-enabled (multi-instance GPU) and full GPUs.
 
+## Sharpen exercise
+
+Here we detail each step in the workflow above using sharpen as the exercise.
+
+If you wish to **use an existing container image** built for this sharpen exercise, jump to the subsection below entitled "Login into your GPU-enabled VM".
+
+The stages are as follows
+* Create and publish docker image  
+* Login into your GPU-enabled VM    
+* Creating a shared file space  
+* Submit lightweight job to enable shared file space  
+* Submit sharpen job to pull and deploy sharpen image 
+* Access output  
+* Clean up  
+
 ## General GPU application development workflow
 
 The following workflow seeks to replicate the traditional HPC application development workflow.
@@ -33,23 +48,9 @@ The following workflow seeks to replicate the traditional HPC application develo
 10. If there's remaining work, return to 6.
 9. Clean up the persistent and any stale containers     
 
-
-# Sharpen exercise
-
-Here we detail each step in the workflow above using sharpen as the exercise.
-
-If you wish to **use an existing container image** built for this sharpen exercise, jump to the subsection below entitled "Login into your GPU-enabled VM".
-
-The stages are as follows
-* Create and publish docker image  
-* Login into your GPU-enabled VM    
-* Creating a shared file space  
-* Submit lightweight job to enable shared file space  
-* Submit sharpen job to pull and deploy sharpen image 
-* Access output  
-* Clean up  
-
 # Create and publish a docker image to execute a bash script.
+
+If you wish to use the provided Docker image, you may skip this Section and jump to **Login into your GPU-enabled VM**.
 
 ## Install docker
 
@@ -117,10 +118,9 @@ Thirdly, use the docker `push` command to upload your image to the specified rep
 ```
 docker push gavinjpringle/my-sharpen-app:latest
 ```
+This command reports something like `The push refers to repository [docker.io/gavinjpringle/my-sharpen-app]`. Note the name of the repository as you will need this later.
 
 Finally, verify that your image has been successfully pushed by browsing your Docker Hub repository page.
-
-
 
 
 
@@ -184,7 +184,9 @@ kubectl -n <project-namespace> delete pvc sharpen-pvc
 
 We now create a Kubernetes deployment YAML file. For those with HPC experience, this is akin to creating a batch job script.  This YAML file is called the "pod template".
 
-Create a YAML file, say sharpen.yml, containing the following text, taking care to ensure both your project-namespace is updated, and the image name `docker.io/gavinjpringle/my-sharpen-app` has been updated.
+Create a YAML file, say sharpen.yml, containing the following text, taking care to ensure both your project-namespace is updated.  
+
+If you have created your own docker image, replace the image name `docker.io/gavinjpringle/my-sharpen-app` with the name of the repository reported by the `docker push` command.
 
 ```
 apiVersion: batch/v1
