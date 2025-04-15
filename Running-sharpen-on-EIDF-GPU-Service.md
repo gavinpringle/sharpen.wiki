@@ -62,9 +62,9 @@ Now create an account with docker so you can publish your own images.
 
 ## Create your image
 
-Firstly, create a folder to hold the files that are required by your docker.  For this exercise, this must include the 6 source files, 2 header files, the makefile, the input file `fuzzy.pgm`, and the myscript.sh file. 
+Firstly, create a folder to hold the files that are required by your docker.  For this exercise, this must include the 6 source files, 2 header files, the makefile, the input file `fuzzy.pgm`, and the `myscript.sh` file. 
 
-Then create a docker file in this folder, named 'Dockerfile' (no extension), and copy in the text below to build your container image for the sharpen exercise.
+Then create a docker file in this folder, named `Dockerfile` (no extension), and copy in the text below to build your container image for the sharpen exercise.
 ```
 FROM nvidia/cuda:11.8.0-devel-ubuntu20.04
 # update and install
