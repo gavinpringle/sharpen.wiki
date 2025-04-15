@@ -314,11 +314,7 @@ This section describes notes on the process of porting the sharpen exercise from
 
 ## EIDF Accounts creation
 
-Details of what to ask for when creating accounts for students.
-
-Avoid sharing groups/accounts/GPUs/etc, for security reasons.
-
-
+When creating accounts for this exercise, please request a single GPU-enabled VM, where all users (students and the course admin) will all have accounts; however, only the course admins should have sudo access.  All users will all share the same project-namespace.
 
 ## Choosing the starting image
 
@@ -346,6 +342,10 @@ Repeatedly typing `-n project-namespace` is a pain, but the workaround currently
 alias mykubectl='kubectl -n project-namespace'
 ```
 then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`.
+
+## Moving large datafiles to/from the PV
+
+In the example above, the data is retrieved from the PV using `kubectl cp`; however, users should employ rsync when moving large datafiles.
 
 ## Rapid edit/compile/test cycle
 
