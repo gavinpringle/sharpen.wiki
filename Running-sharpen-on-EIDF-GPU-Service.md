@@ -314,7 +314,13 @@ This section describes notes on the process of porting the sharpen exercise from
 
 ## EIDF Accounts creation
 
-When creating accounts for this exercise, please request a single GPU-enabled VM, where all users (students and the course admin) will all have accounts; however, only the course admins should have sudo access.  All users will all share the same project-namespace.
+When creating accounts for this exercise, please request a single GPU-enabled VM, where all users (students and the course admin) will all have accounts; however, only the course admins should have sudo access.  
+
+The project PI or manager should install both kubeconfig and kubectl onto the VM via the EIDF Portal.
+
+All users will share the same project-namespace; however, users must not
+* use -A as a kubectl flag as this refers to very pod in the project-namespace
+* delete anything they did not create.
 
 ## Choosing the starting image
 
