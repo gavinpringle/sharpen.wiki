@@ -318,7 +318,7 @@ When creating accounts for this exercise, please request a single GPU-enabled VM
 
 The project PI or manager should install both kubeconfig and kubectl onto the VM via the EIDF Portal.
 
-All users will share the same project-namespace; however, users must not
+All users within the same project necessarily share the same project-namespace, as such all its pods have "linux group permissions".  Thus, users must not
 * use -A as a kubectl flag as this refers to very pod in the project-namespace
 * delete anything they did not create.
 
