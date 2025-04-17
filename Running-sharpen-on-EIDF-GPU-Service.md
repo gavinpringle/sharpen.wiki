@@ -147,21 +147,21 @@ Note your the name of your project-namespace, as you will need it later.
 
 Our VM and our image do not, by default, share file space; however, we would like to retrieve any output, at the very least.
 
-This shared file space is known as a Kubernetes' PV, which is a storage resource in the cluster that provides storage to Kubernetes "pods", where a pod is a set of one or more docker containers (and their storage volumes) that share resources.
+This shared file space is known as a Kubernetes' Persistent Volume (PV), which is a storage resource in the cluster that provides storage to Kubernetes "pods", where a pod is a set of one or more docker containers (and their storage volumes) that share resources.
 
-To create a PV, we need to make a Persistent Volume Claim (PVC), which specifies the size and access modes (e.g., read/write) needed. NB This storage persists even after the pod has completed or updated.
+To create a PV, we need to make a Persistent Volume Claim (PVC), which specifies the size and access modes (e.g., read/write) needed. NB This storage persists even after the pod has completed.
 
 ## Create a PV via a PVC
 
 A PVC must be submitted to Kubernetes to request the shared storage resources.
 
-Copy the following example PVC into a YAML file named, say, `pvc-spec.yml`.  This will create a PV namned `sharpen-pvc`.
+Copy the following example PVC into a YAML file named, say, `pvc-spec.yml`, remembering to update your username.  This will create a PV named `sharpen-pvc-<your username>`
 
 ```
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
- name: sharpen-pvc
+ name: sharpen-pvc-<username>
 spec:
  accessModes:
   - ReadWriteMany
@@ -174,7 +174,11 @@ and now create the PV via the kubectl command:
 ```
 kubectl -n <project-namespace> create pvc-spec.yml
 ```
-which can be verified or deleted using
+for example
+```
+kubectl -n eidf114ns create pvc-spec.yml
+```
+The PV can be verified or deleted using
 ```
 kubectl -n <project-namespace> get pvc sharpen-pvc
 kubectl -n <project-namespace> delete pvc sharpen-pvc
@@ -318,8 +322,9 @@ When creating accounts for this exercise, please request a single GPU-enabled VM
 
 The project PI or manager should install both kubeconfig and kubectl onto the VM via the EIDF Portal.
 
-All users within the same project necessarily share the same project-namespace, as such all its pods have "linux group permissions".  Thus, users must not
+All users within the same project necessarily share the same project-namespace, as such all its pods and PVs have "linux group permissions".  Thus, users must not
 * use -A as a kubectl flag as this refers to very pod in the project-namespace
+* forget their username in the PVC name field (required to differentiate PVs)
 * delete anything they did not create.
 
 ## Choosing the starting image
