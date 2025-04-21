@@ -202,6 +202,8 @@ metadata:
   kueue.x-k8s.io/queue-name:  <project-namespace>-user-queue
 spec:
  completions: 1
+ backoffLimit: 1
+ ttlSecondsAfterFinished: 1800
  template:
   metadata:
    name: my-sharpen
@@ -255,13 +257,12 @@ then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
 To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  
 
-NB the user must have a pod running at the time to make the PV accessible from the VM.  This might be the pod with the sharpen image which may still be running even though the sharpen executable has completed. 
+NB the user must have a pod running at the time to make the PV accessible from the VM.  This might be the pod with the sharpen image, as our example ensures it runs for 1800 seconds after the sharpen executable has completed.
 
 To display your running pods and their given names: 
 ```
 kubectl -n <project-namespace> get pods
 ```
-
 If your sharpen image pod is still running, then you may retrieve the output files from the PV using
 ```
 kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat /home/data/output.dat
