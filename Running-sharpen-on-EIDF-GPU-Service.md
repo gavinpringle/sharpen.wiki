@@ -413,7 +413,7 @@ The steps are
 
 ### Update myscript.sh
 
-Before staging your files to the PVC, remember to update the myscript.sh script.  The default (below) will only run the sharpen executable: 
+Before staging your files to the PVC, remember to update the myscript.sh script. NB this file must not be in DOS format. The default (below) will only run the sharpen executable: 
 
 ```
 #!/bin/bash
