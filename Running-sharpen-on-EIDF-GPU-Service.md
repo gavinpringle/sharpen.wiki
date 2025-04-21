@@ -248,11 +248,21 @@ then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
 To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  
 
-NB the user must have a pod running at the time to make the PV accessible from the VM.  This might be the pod with the sharpen image which may still be running even though the sharpen executable has completed.  Otherwise, you must submit a so-called "lightweight pod".
+NB the user must have a pod running at the time to make the PV accessible from the VM.  This might be the pod with the sharpen image which may still be running even though the sharpen executable has completed. 
+
+If your sharpen image pod is still running, then you may retrieve the output files from the PV using
+```
+kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat /home/data/output.dat
+```
+If your sharpen image pod has completed, you must submit another pod using a so-called "lightweight pod".
 
 ## Submit a lightweight pod to access the PV
 
-Create a pod description YAML file for a lightweight job.  Here, copy the following script into a file named `lightweight-pod-job.yaml`, remembering to update project-namespace
+Create a pod description YAML file for a lightweight job. 
+
+NB below, remember to change both the project-namespace, your PVC name, and the pod's job identifier.
+
+Copy the following script into a file named `lightweight-pod-job.yml`:
 ```
 apiVersion: batch/v1
 kind: Job
@@ -286,21 +296,21 @@ spec:
       volumes:
         - name: volume
           persistentVolumeClaim:
-            claimName: sharpen-pvc
+            claimName: sharpen-pvc-<username>
 ```
 Submit this lightweight job: 
 ```
-kubectl -n <project-namespace> create -f lightweight-pod-job.yaml
+kubectl -n <project-namespace> create -f lightweight-pod-job.yml
 ```
-The PV is now available, so retrieve the output files from the PV, e.g.
-```
-kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat /home/data/output.dat
-```
-Check whether the files were transferred successfully
+You may check what files are available in the PVC:
 ```
 kubectl -n <project-namespace> exec lightweight-job-<identifier> -- ls /mnt/ceph
 ```
-Then delete the lightweight job
+To retrieve the output files from the PV:
+```
+kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat .
+```
+Then delete the lightweight job:
 ```
 kubectl -n <project-namespace> delete job lightweight-job-<identifier>
 ```
