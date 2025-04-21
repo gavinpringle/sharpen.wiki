@@ -245,7 +245,7 @@ You may delete your job with
 kubectl -n <project-namespace> delete job sharpen-job-<identifier>
 ```
 
-##
+## Alias `mycubectl`
 
 Repeatedly typing using your project-namespace can be avoided if you set-up an alias:
 ```
@@ -263,9 +263,13 @@ To display your running pods and their given names:
 ```
 kubectl -n <project-namespace> get pods
 ```
-If your sharpen image pod is still running, then you may retrieve the output files from the PV using
+If your sharpen image pod is still running, then you may now check what files are available in the PVC:
 ```
-kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat /home/data/output.dat
+kubectl -n <project-namespace> exec lightweight-job-<identifier> -- ls /mnt/ceph
+```
+To retrieve the output files from the PV, use the following command:
+```
+kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat output.dat
 ```
 If your sharpen image pod has completed, you must submit another pod using a so-called "lightweight pod".
 
@@ -321,7 +325,7 @@ kubectl -n <project-namespace> exec lightweight-job-<identifier> -- ls /mnt/ceph
 ```
 To retrieve the output files from the PV:
 ```
-kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat .
+kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat output.dat
 ```
 Then delete the lightweight job:
 ```
@@ -370,7 +374,8 @@ by adding the key `nodeSelector` at the bottom of the job submission yaml file, 
       nodeSelector:
         nvidia.com/gpu.product: NVIDIA-A100-SXM4-40GB-MIG-1g.5gb
 ```
-## Alias 
+
+## Alias `mykubectl`
 
 Repeatedly typing `-n project-namespace` is a pain, but the workaround currently suggested by the user guide is fiddly and involves sudo editing the kubernetes/config file. As such, we suggest students use an alias: 
 ```
