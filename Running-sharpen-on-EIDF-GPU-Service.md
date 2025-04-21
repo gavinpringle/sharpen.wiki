@@ -176,15 +176,14 @@ kubectl -n <project-namespace> create pvc-spec.yml
 ```
 for example
 ```
-kubectl -n eidf114ns create pvc-spec.yml
+kubectl -n eidf114ns create -f pvc-spec.yml
 ```
 The PV can be verified or deleted using
 ```
-kubectl -n <project-namespace> get pvc sharpen-pvc
-kubectl -n <project-namespace> delete pvc sharpen-pvc
+kubectl -n <project-namespace> get pvc sharpen-pvc-<username>
+kubectl -n <project-namespace> delete pvc sharpen-pvc-<username>
 ```
-
-
+NB all files in the same project namespace are shared with all its members: please avoid deleting anything you have not created.
 
 # Create a yaml file to pull and deploy your image  
 
