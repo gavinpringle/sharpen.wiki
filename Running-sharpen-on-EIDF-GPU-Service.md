@@ -232,17 +232,17 @@ In this example, this will run ./myscript.sh, as set in our docker file via its 
 ```
 kubectl -n <project-namespace> create -f sharpen.yml
 ```
-Display your jobs and take note of their given job identifiers, listed under the NAME heading: 
+Display your jobs and take note of their given job ids, listed under the NAME heading: 
 ```
 kubectl -n <project-namespace> get jobs
 ```
-You may inspect your job further using the following command, remembering to update both the project-namespace and the job identifier.
+You may inspect your job further using the following command, remembering to update both the project-namespace and the job id.
 ```
-kubectl -n <project-namespace> describe job sharpen-job-<identifier>
+kubectl -n <project-namespace> describe job sharpen-job-<id>
 ```
 You may delete your job with 
 ```
-kubectl -n <project-namespace> delete job sharpen-job-<identifier>
+kubectl -n <project-namespace> delete job sharpen-job-<id>
 ```
 
 ## Alias `mycubectl`
@@ -265,11 +265,11 @@ kubectl -n <project-namespace> get pods
 ```
 If your sharpen image pod is still running, then you may now check what files are available in the PVC:
 ```
-kubectl -n <project-namespace> exec lightweight-job-<identifier> -- ls /mnt/ceph
+kubectl -n <project-namespace> exec sharpen-job-<id> -- ls /mnt/ceph
 ```
 To retrieve the output files from the PV, use the following command:
 ```
-kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat output.dat
+kubectl -n <project-namespace> cp sharpen-pvc-job-<id>:/mnt/ceph/output.dat output.dat
 ```
 If your sharpen image pod has completed, you must submit another pod using a so-called "lightweight pod".
 
@@ -277,9 +277,9 @@ If your sharpen image pod has completed, you must submit another pod using a so-
 
 Create a pod description YAML file for a lightweight job. 
 
-NB below, remember to change both the project-namespace, your PVC name, and the pod's job identifier.
+NB below, remember to change both the project-namespace, your PVC name, and the pod's job id.
 
-Copy the following script into a file named `lightweight-pod-job.yml`:
+Copy the following script into a file named `lightweight-job.yml`:
 ```
 apiVersion: batch/v1
 kind: Job
@@ -293,7 +293,7 @@ spec:
   ttlSecondsAfterFinished: 1800
   template:
     metadata:
-      name: lightweight-pod
+      name: lightweight-job
     spec:
       containers:
       - name: data-loader
@@ -317,25 +317,25 @@ spec:
 ```
 Submit this lightweight job: 
 ```
-kubectl -n <project-namespace> create -f lightweight-pod-job.yml
+kubectl -n <project-namespace> create -f lightweight-job.yml
 ```
 You may check what files are available in the PVC:
 ```
-kubectl -n <project-namespace> exec lightweight-job-<identifier> -- ls /mnt/ceph
+kubectl -n <project-namespace> exec lightweight-job-<id> -- ls /mnt/ceph
 ```
 To retrieve the output files from the PV:
 ```
-kubectl -n <project-namespace> cp sharpen-pvc-job-<identifier>:/mnt/ceph/output.dat output.dat
+kubectl -n <project-namespace> cp sharpen-pvc-job-<id>:/mnt/ceph/output.dat output.dat
 ```
 Then delete the lightweight job:
 ```
-kubectl -n <project-namespace> delete job lightweight-job-<identifier>
+kubectl -n <project-namespace> delete job lightweight-job-<id>
 ```
 
 # Clean up the PV and any stale containers     
 
 ```
-kubectl -n <project-namespace> delete job sharpen-pvc-job-<identifier>
+kubectl -n <project-namespace> delete job sharpen-pvc-job-<id>
 kubectl -n <project-namespace> delete pvc sharpen-pvc-<username>
 ```
 NB whilst a `delete pod` command exists, the `delete job` command will delete all its associated pods
