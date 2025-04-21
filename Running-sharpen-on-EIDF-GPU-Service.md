@@ -238,7 +238,7 @@ You may inspect your job further using the following command, remembering to upd
 ```
 kubectl -n <project-namespace> describe job sharpen-job-<identifier>
 ```
-You may delete your job with 
+You may delete your job (and all its associated pods) with 
 ```
 kubectl -n <project-namespace> delete job sharpen-job-<identifier>
 ```
@@ -330,8 +330,8 @@ kubectl -n <project-namespace> delete job lightweight-job-<identifier>
 # Clean up the PV and any stale containers     
 
 ```
-kubectl -n <project-namespace> delete job sharpen-pvc-job
-kubectl -n <project-namespace> delete pvc sharpen-pvc
+kubectl -n <project-namespace> delete job sharpen-pvc-job-<identifier>
+kubectl -n <project-namespace> delete pvc sharpen-pvc-<username>
 ```
 # For course coordinators
 
