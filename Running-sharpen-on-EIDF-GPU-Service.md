@@ -230,15 +230,22 @@ In this example, this will run ./myscript.sh, as set in our docker file via its 
 ```
 kubectl -n <project-namespace> create -f sharpen.yml
 ```
-Display your jobs and their given identifiers: `kubectl -n <project-namespace> get jobs`.
+Display your jobs and take note of their given job identifiers, listed under the NAME heading: 
+```
+kubectl -n <project-namespace> get jobs
+```
+You may inspect your job further using the following command, remembering to update both the project-namespace and the job identifier.
+```
+kubectl -n <project-namespace> describe job sharpen-job-<identifier>
+```
+You may delete your job with 
+```
+kubectl -n <project-namespace> delete job sharpen-job-<identifier>
+```
 
-Display your running pods and their given names: `kubectl -n <project-namespace> get pods`.
+##
 
-Inspect your job further using the command `kubectl -n <project-namespace> describe job sharpen-job-<identifier>`, updating the job name accordingly.
-
-Delete your job with `kubectl -n <project-namespace> delete job sharpen-job-<identifier>`, again updating the job name accordingly.
-
-Using your project-namespace, feel free to set-up an alias to save typing:
+Repeatedly typing using your project-namespace can be avoided if you set-up an alias:
 ```
 alias mykubectl='kubectl -n project-namespace'
 ```
@@ -249,6 +256,11 @@ then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  
 
 NB the user must have a pod running at the time to make the PV accessible from the VM.  This might be the pod with the sharpen image which may still be running even though the sharpen executable has completed. 
+
+To display your running pods and their given names: 
+```
+kubectl -n <project-namespace> get pods
+```
 
 If your sharpen image pod is still running, then you may retrieve the output files from the PV using
 ```
@@ -362,6 +374,14 @@ Repeatedly typing `-n project-namespace` is a pain, but the workaround currently
 alias mykubectl='kubectl -n project-namespace'
 ```
 then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`.
+
+## get jobs
+
+Each job has to download the image before running it, which can take 10 minutes or more; however, the image is then cached locally on that particular GPU node, thereby speeding up execution time.
+
+## get pods
+
+A number of pods are created and managed for each job submitted, and the get pods may well report these pods with an Error status, but this is a feature and not a bug.
 
 ## Moving large datafiles to/from the PV
 
