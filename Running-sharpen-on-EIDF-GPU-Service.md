@@ -189,7 +189,7 @@ NB all files in the same project namespace are shared with all its members: plea
 
 We now create a Kubernetes deployment YAML file. For those with HPC experience, this is akin to creating a batch job script.  This YAML file is called the "pod template".
 
-Create a YAML file, say sharpen.yml, containing the following text, taking care to ensure both your project-namespace is updated.  
+Create a YAML file, say sharpen.yml, containing the following text, taking care to ensure both your project-namespace and your PV name is updated.  
 
 If you have created your own docker image, replace the image name `docker.io/gavinjpringle/my-sharpen-app` with the name of the repository reported by the `docker push` command.
 
@@ -197,7 +197,7 @@ If you have created your own docker image, replace the image name `docker.io/gav
 apiVersion: batch/v1
 kind: Job
 metadata:
- generateName: sharpen-job
+ generateName: sharpen-job-
  labels:
   kueue.x-k8s.io/queue-name:  <project-namespace>-user-queue
 spec:
@@ -221,7 +221,7 @@ spec:
    volumes:
      - name: volume
        persistentVolumeClaim:
-         claimName: sharpen-pvc
+         claimName: sharpen-pvc-<username>
 ```
 
 ## Deploy image. 
@@ -248,7 +248,7 @@ then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
 To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  
 
-NB the user must be a pod running at the time to make the PV accessible from the VM.  This can be the pod with the sharpen image as it may still be running even though the work has completed.  Otherwise, you must create another lightweight pod.
+NB the user must have a pod running at the time to make the PV accessible from the VM.  This might be the pod with the sharpen image which may still be running even though the sharpen executable has completed.  Otherwise, you must submit a so-called "lightweight pod".
 
 ## Submit a lightweight pod to access the PV
 
