@@ -238,7 +238,7 @@ You may inspect your job further using the following command, remembering to upd
 ```
 kubectl -n <project-namespace> describe job sharpen-job-<identifier>
 ```
-You may delete your job (and all its associated pods) with 
+You may delete your job with 
 ```
 kubectl -n <project-namespace> delete job sharpen-job-<identifier>
 ```
@@ -333,6 +333,8 @@ kubectl -n <project-namespace> delete job lightweight-job-<identifier>
 kubectl -n <project-namespace> delete job sharpen-pvc-job-<identifier>
 kubectl -n <project-namespace> delete pvc sharpen-pvc-<username>
 ```
+NB whilst a `delete pod` command exists, the `delete job` command will delete all its associated pods
+
 # For course coordinators
 
 This section describes notes on the process of porting the sharpen exercise from the Cirrus GPUs to EIDF GPUs.
