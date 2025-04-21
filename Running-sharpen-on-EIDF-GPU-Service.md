@@ -81,7 +81,7 @@ RUN make
 CMD ["./myscript.sh"]
 ```
 
-where `./myscript.sh` executes the binary (default), but can be used to `make` the binary, or `make` and then execute the binary.    (It could also just `sleep` to enable you to ssh into the container, but this would require extra RUN commands to permit ssh access, and introduces security issues.)
+where
 
 * `FROM` employs an existing docker container from nvidia.  This one is larger than other images as it includes compilers and libraries to build executables. Compilation _could_ be done in the VM; however, building within the container avoids any probable mismatches between the container environment and the VM environment.
 
@@ -93,7 +93,17 @@ where `./myscript.sh` executes the binary (default), but can be used to `make` t
 
 * The `RUN` command executes the `make` command when building the container, which uses your Makefile to compile the code and the resultant executable is placed in the `/app` directory.
 
-* The `CMD` command specifies the command to run.   It can only be one command.  Here, this one command is your own script which itself can include multiple commands.
+* The `CMD` command specifies the command to run.  It can only be one command.  Here, this one command is your own script which itself can include multiple commands.  The script cannot be in DOS format. 
+
+For this example, myscript.sh contains
+```
+#!/bin/bash
+#cp /mnt/ceph/* /app/.
+#make
+./sharpen
+cp /app/sharpened.pgm /mnt/ceph/.
+```
+which executes the binary file sharpen then copies the output file to the PV.  The script can also be used to stage data to the image and/or `make` the binary before executing the binary.  
 
 ## Build the Docker image
 
