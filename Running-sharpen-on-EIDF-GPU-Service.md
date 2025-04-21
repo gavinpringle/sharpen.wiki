@@ -245,7 +245,7 @@ You may delete your job with
 kubectl -n <project-namespace> delete job sharpen-job-<id>
 ```
 
-## Alias `mycubectl`
+## Alias `mykubectl`
 
 Repeatedly typing using your project-namespace can be avoided if you set-up an alias:
 ```
