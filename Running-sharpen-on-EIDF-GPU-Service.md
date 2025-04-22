@@ -245,6 +245,42 @@ spec:
      - name: volume
        persistentVolumeClaim:
          claimName: sharpen-pvc-<username>
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: sharpen-job-
+  labels:
+    kueue.x-k8s.io/queue-name:  eidf114ns-user-queue
+spec:
+  completions: 1
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 1800
+  template:
+   metadata:
+     name: my-sharpen
+   spec:
+     containers:
+     - name: my-sharpen-app
+       image: docker.io/gavinjpringle/my-sharpen-app
+       resources:
+         requests:
+           cpu: 2
+           memory: '1Gi'
+         limits:
+           cpu: 2
+           memory: '4Gi'
+       volumeMounts:
+         - mountPath: /mnt/ceph
+           name: volume
+     restartPolicy: Never
+     volumes:
+       - name: volume
+         persistentVolumeClaim:
+           claimName: sharpen-pvc-gp-eidfstaff
+
+
+
 ```
 
 ## Deploy image. 
@@ -335,6 +371,42 @@ spec:
         - name: volume
           persistentVolumeClaim:
             claimName: sharpen-pvc-<username>
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: lightweight-job-
+  labels:
+    kueue.x-k8s.io/queue-name: eidf114ns-user-queue
+spec:
+  completions: 1
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 1800
+  template:
+    metadata:
+      name: lightweight-pod
+    spec:
+      containers:
+      - name: data-loader
+        image: busybox
+        args: ["sleep", "infinity"]
+        resources:
+          requests:
+            cpu: 1
+            memory: '1Gi'
+          limits:
+            cpu: 1
+            memory: '1Gi'
+        volumeMounts:
+          - mountPath: /mnt/ceph
+            name: volume
+      restartPolicy: Never
+      volumes:
+        - name: volume
+          persistentVolumeClaim:
+            claimName: sharpen-pvc-gp-eidfstaff
+
+
 ```
 Submit this lightweight job: 
 ```
