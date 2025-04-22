@@ -284,13 +284,13 @@ To display your running pods and their given names:
 ```
 kubectl -n <project-namespace> get pods
 ```
-If your sharpen image pod is still running, then you may now check what files are available in the PVC:
+If your sharpen image pod is still running, then you may now check what files are available in the PVC, remember to update their given names.
 ```
-kubectl -n <project-namespace> exec sharpen-job-<id> -- ls /mnt/ceph
+kubectl -n <project-namespace> exec sharpen-job-<id1>-<id2> -- ls /mnt/ceph
 ```
 To retrieve the output files from the PV, use the following command:
 ```
-kubectl -n <project-namespace> cp sharpen-pvc-job-<id>:/mnt/ceph/output.dat output.dat
+kubectl -n <project-namespace> cp sharpen-pvc-job-<id1>-<id2>:/mnt/ceph/output.dat output.dat
 ```
 If your sharpen image pod has completed, you must submit another pod using a so-called "lightweight pod".
 
