@@ -218,40 +218,9 @@ If you have created your own docker image, replace the image name `docker.io/gav
 apiVersion: batch/v1
 kind: Job
 metadata:
- generateName: sharpen-job-
- labels:
-  kueue.x-k8s.io/queue-name:  <project-namespace>-user-queue
-spec:
- completions: 1
- backoffLimit: 1
- ttlSecondsAfterFinished: 1800
- template:
-  metadata:
-   name: my-sharpen
-  spec:
-   containers:
-   - name: my-sharpen-app
-     image: docker.io/gavinjpringle/my-sharpen-app
-     resources:
-      requests:
-       cpu: 2
-       memory: '1Gi'
-      limits:
-       cpu: 2
-       memory: '4Gi'
-       nvidia.com/gpu: 1
-   restartPolicy: Never
-   volumes:
-     - name: volume
-       persistentVolumeClaim:
-         claimName: sharpen-pvc-<username>
-
-apiVersion: batch/v1
-kind: Job
-metadata:
   generateName: sharpen-job-
   labels:
-    kueue.x-k8s.io/queue-name:  eidf114ns-user-queue
+    kueue.x-k8s.io/queue-name:  <project-namespace>-user-queue
 spec:
   completions: 1
   backoffLimit: 1
@@ -277,9 +246,7 @@ spec:
      volumes:
        - name: volume
          persistentVolumeClaim:
-           claimName: sharpen-pvc-gp-eidfstaff
-
-
+           claimName: sharpen-pvc-<username>
 
 ```
 
@@ -312,7 +279,7 @@ then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`
 
 # Retrieve results from your PV
 
-To access the output file from this sharpen example, copy the output.dat file from the PV to your VM.  
+To access the output file from this sharpen example, copy the sharpened.pgm file from the PV to your VM.  
 
 NB the user must have a pod running at the time to make the PV accessible from the VM.  This might be the pod with the sharpen image, as our example ensures it runs for 1800 seconds after the sharpen executable has completed.
 
@@ -326,7 +293,7 @@ kubectl -n <project-namespace> exec sharpen-job-<id1>-<id2> -- ls /mnt/ceph
 ```
 To retrieve the output files from the PV, use the following command:
 ```
-kubectl -n <project-namespace> cp sharpen-job-<id1>-<id2>:/mnt/ceph/output.dat output.dat
+kubectl -n <project-namespace> cp sharpen-job-<id1>-<id2>:/mnt/ceph/sharpened.pgm sharpened.pgm
 ```
 If your sharpen image pod has completed, you must submit another pod using a so-called "lightweight pod".
 
@@ -343,41 +310,7 @@ kind: Job
 metadata:
   generateName: lightweight-job-
   labels:
-    kueue.x-k8s.io/queue-name: <project namespace>-user-queue
-spec:
-  completions: 1
-  backoffLimit: 1
-  ttlSecondsAfterFinished: 1800
-  template:
-    metadata:
-      name: lightweight-job
-    spec:
-      containers:
-      - name: data-loader
-        image: busybox
-        args: ["sleep", "infinity"]
-        resources:
-          requests:
-            cpu: 1
-            memory: '1Gi'
-          limits:
-            cpu: 1
-            memory: '1Gi'
-        volumeMounts:
-          - mountPath: /mnt/ceph
-            name: volume
-      restartPolicy: Never
-      volumes:
-        - name: volume
-          persistentVolumeClaim:
-            claimName: sharpen-pvc-<username>
-
-apiVersion: batch/v1
-kind: Job
-metadata:
-  generateName: lightweight-job-
-  labels:
-    kueue.x-k8s.io/queue-name: eidf114ns-user-queue
+    kueue.x-k8s.io/queue-name: <project-namespace>-user-queue
 spec:
   completions: 1
   backoffLimit: 1
@@ -404,7 +337,7 @@ spec:
       volumes:
         - name: volume
           persistentVolumeClaim:
-            claimName: sharpen-pvc-gp-eidfstaff
+            claimName: sharpen-pvc-<username>
 
 
 ```
@@ -418,8 +351,10 @@ kubectl -n <project-namespace> exec lightweight-job-<id> -- ls /mnt/ceph
 ```
 To retrieve the output files from the PV:
 ```
-kubectl -n <project-namespace> cp sharpen-job-<id>:/mnt/ceph/output.dat output.dat
+kubectl -n <project-namespace> cp sharpen-job-<id>:/mnt/ceph/sharpened.pgm sharpened.pgm
 ```
+You can safely ignore the resultant output: `tar: removing leading '/' from member names`
+
 Then delete the lightweight job:
 ```
 kubectl -n <project-namespace> delete job lightweight-job-<id>
