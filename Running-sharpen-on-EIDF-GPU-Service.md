@@ -64,6 +64,8 @@ Now create an account with docker so you can publish your own images.
 
 Firstly, create a folder to hold the files that are required by your docker.  For this exercise, this must include the 6 source files, 2 header files, the makefile, the input file `fuzzy.pgm`, and the `myscript.sh` file. 
 
+NB all these files must not be in DOS format.
+
 Then create a docker file in this folder, named `Dockerfile` (no extension), and copy in the text below to build your container image for the sharpen exercise.
 ```
 FROM nvidia/cuda:11.8.0-devel-ubuntu20.04
@@ -97,13 +99,22 @@ where
 
 For this example, myscript.sh contains
 ```
-#!/bin/bash
-#cp /mnt/ceph/* /app/.
-#make
-./sharpen
-cp /app/sharpened.pgm /mnt/ceph/.
+!/bin/bash
+# all these commands run in the /app directory of the image.
+
+# stage files from PV to the image
+# mv /mnt/ceph/* .
+
+# make the executable
+# make
+
+# Run the executable and redirect stdout and stderr to the PV
+./sharpen > /mnt/ceph/stdout.log 2> /mnt/ceph/stderr.log
+
+# move the output file to the P
+mv sharpened.pgm /mnt/ceph/.
 ```
-which executes the binary file sharpen then copies the output file to the PV.  The script can also be used to stage data to the image and/or `make` the binary before executing the binary.  
+which runs the executable, making sure the stdout/stderr files are in the PV, and then it moves the output file to the PV.  The script can also be used to stage data to the image and/or `make` the binary before executing the binary.  
 
 ## Build the Docker image
 
