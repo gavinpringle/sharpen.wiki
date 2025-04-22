@@ -290,7 +290,7 @@ kubectl -n <project-namespace> exec sharpen-job-<id1>-<id2> -- ls /mnt/ceph
 ```
 To retrieve the output files from the PV, use the following command:
 ```
-kubectl -n <project-namespace> cp sharpen-pvc-job-<id1>-<id2>:/mnt/ceph/output.dat output.dat
+kubectl -n <project-namespace> cp sharpen-job-<id1>-<id2>:/mnt/ceph/output.dat output.dat
 ```
 If your sharpen image pod has completed, you must submit another pod using a so-called "lightweight pod".
 
@@ -346,7 +346,7 @@ kubectl -n <project-namespace> exec lightweight-job-<id> -- ls /mnt/ceph
 ```
 To retrieve the output files from the PV:
 ```
-kubectl -n <project-namespace> cp sharpen-pvc-job-<id>:/mnt/ceph/output.dat output.dat
+kubectl -n <project-namespace> cp sharpen-job-<id>:/mnt/ceph/output.dat output.dat
 ```
 Then delete the lightweight job:
 ```
