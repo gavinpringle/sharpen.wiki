@@ -111,8 +111,8 @@ For this example, myscript.sh contains
 # Run the executable and redirect stdout and stderr to the PV
 ./sharpen > /mnt/ceph/stdout.log 2> /mnt/ceph/stderr.log
 
-# move the output file to the P
-mv sharpened.pgm /mnt/ceph/.
+# move the output file to the PV
+mv * /mnt/ceph/.
 ```
 which runs the executable, making sure the stdout/stderr files are in the PV, and then it moves the output file to the PV.  The script can also be used to stage data to the image and/or `make` the binary before executing the binary.  
 
@@ -291,7 +291,7 @@ If your sharpen image pod is still running, then you may now check what files ar
 ```
 kubectl -n <project-namespace> exec sharpen-job-<id1>-<id2> -- ls /mnt/ceph
 ```
-To retrieve the output files from the PV, use the following command:
+To retrieve the sharpened.pgm output file from the PV, use the following command:
 ```
 kubectl -n <project-namespace> cp sharpen-job-<id1>-<id2>:/mnt/ceph/sharpened.pgm sharpened.pgm
 ```
@@ -349,7 +349,7 @@ You may check what files are available in the PVC:
 ```
 kubectl -n <project-namespace> exec lightweight-job-<id> -- ls /mnt/ceph
 ```
-To retrieve the output files from the PV:
+To retrieve the sharpened.pgm file from the PV:
 ```
 kubectl -n <project-namespace> cp sharpen-job-<id>:/mnt/ceph/sharpened.pgm sharpened.pgm
 ```
@@ -429,7 +429,7 @@ The workflow above is clunky to resubmit each time to compile and run when perfo
 
 ## Staging data to the PV
 
-If the image is not ssh-enabled, then files can be staged to the PV before running the image; however, there must a pod running to make the PV caccessible. Such a pod typically runs a light-weight job, as detailed above. Once this extra pod is running, the students who wish to edit the source code, remake the executable, update myscript.sh, change the input file, etc., can then copy (`kubectl cp`) the relevant files to the PV.  The lightweight job can persist until the PV is no longer required, although the lightweight job will be automatically killed after 5 days.
+If the image is not ssh-enabled, then files can be staged to the PV before running the image; however, there must a pod running to make the PV caccessible. Such a pod typically runs a light-weight job, as detailed above. Once this extra pod is running, the students who wish to edit the source code, remake the executable, update myscript.sh, change the input file, etc., can then copy (`kubectl cp`) the relevant file to the PV. NB the kubectl cp command can only move one file at a time; workaround: tar. The lightweight job can persist until the PV is no longer required, although the lightweight job will be automatically killed after 5 days.
 
 The steps are
 * Create a PV
@@ -444,10 +444,20 @@ The steps are
 Before staging your files to the PVC, remember to update the myscript.sh script. NB this file must not be in DOS format. The default (below) will only run the sharpen executable: 
 
 ```
-#!/bin/bash
-#cp /mnt/ceph/* /app/.
-#make
-./sharpen
+!/bin/bash
+# all these commands run in the /app directory of the image.
+
+# stage files from PV to the image
+# mv /mnt/ceph/* .
+
+# make the executable
+# make
+
+# Run the executable and redirect stdout and stderr to the PV
+./sharpen > /mnt/ceph/stdout.log 2> /mnt/ceph/stderr.log
+
+# move the output file to the PV
+mv * /mnt/ceph/.
 ```
 
 
