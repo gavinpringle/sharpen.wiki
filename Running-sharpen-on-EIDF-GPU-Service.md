@@ -424,17 +424,13 @@ alias mykubectl='kubectl -n project-namespace'
 ```
 then calling kubectl becomes shorter, e.g., `mykubectl create -f sharpen.yml`.
 
-## get jobs
+## Downloading images
 
 Each job has to download the image before running it, which can take 10 minutes or more; however, the image is then cached locally on that particular GPU node, thereby speeding up execution time.
 
-## get pods
-
-A number of pods are created and managed for each job submitted, and the get pods may well report these pods with an Error status, but this is a feature and not a bug.
-
 ## Moving large datafiles to/from the PV
 
-In the example above, the data is retrieved from the PV using `kubectl cp`; however, users should employ rsync when moving large datafiles.
+In the example above, the data is retrieved from the PV using `kubectl cp`. NB this command can only move one file at a time, so consider using tar.  Further, users should employ rsync when moving large datafiles.
 
 ## Rapid edit/compile/test cycle
 
