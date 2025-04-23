@@ -368,7 +368,9 @@ kubectl -n <project-namespace> delete pvc sharpen-pvc-<username>
 ```
 NB whilst a `delete pod` command exists, the `delete job` command will delete all its associated pods
 
-# For course coordinators
+***
+
+# For Course Coordinators
 
 This section describes notes on the process of porting the sharpen exercise from the Cirrus GPUs to EIDF GPUs.
 
@@ -385,7 +387,7 @@ All users within the same project necessarily share the same project-namespace, 
 
 ## Choosing the starting image
 
-The student instructions employ the docker image from nvidia, namely `nvidia/cuda:11.8.0-devel-ubuntu20.04`.
+The current image provided was build from `nvidia/cuda:11.8.0-devel-ubuntu20.04`.
 
 Cirrus was used to check correctness porting, where details of the environment and the executable are in the Appendix below. It was found the Cirrus used Gnu v10.2 and Cuda toolkit v12.2.  To use these particular versions, switch the docker image in the example to be `nvidia/cuda:12.2.0-devel-ubuntu22.04`.
 
