@@ -403,10 +403,11 @@ The student can specify a specific GPU from this list
 * nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-40GB-MIG-3g.20gb'
 * nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-40GB-MIG-1g.5gb'
 * nvidia.com/gpu.product: 'NVIDIA-H100-80GB-HBM3'
-by adding the key `nodeSelector` at the bottom of the job submission yaml file, indented to the `restartPolicy` key.
+
+by adding the key `nodeSelector` at the bottom of the job submission yaml file, indented to the `restartPolicy` key, e.g.:
 ```
       nodeSelector:
-        nvidia.com/gpu.product: NVIDIA-A100-SXM4-40GB-MIG-1g.5gb
+        nvidia.com/gpu.product: NVIDIA-A100-SXM4-80GB
 ```
 
 ## Alias `mykubectl`
