@@ -68,10 +68,10 @@ NB all these files must not be in DOS format.
 
 Then create a docker file in this folder, named `Dockerfile` (no extension), and copy in the text below to build your container image for the sharpen exercise.
 ```
-FROM nvidia/cuda:11.8.0-devel-ubuntu20.04
+FROM nvidia/cuda:11.8.0-devel-ubuntu22.04
 # update and install
 RUN apt-get update && apt-get install -y \
-    build-essential \
+    build-essential valgrind \
     && rm -rf /var/lib/apt/lists/*
 # container changes directory to its /app directory
 WORKDIR /app
@@ -79,8 +79,9 @@ WORKDIR /app
 COPY . /app
 # Compile the CUDA code when building the container
 RUN make
-# Command to run when the container is launched 
+# Command to run when the container is launched
 CMD ["./myscript.sh"]
+
 ```
 
 where
@@ -99,22 +100,26 @@ where
 
 For this example, myscript.sh contains
 ```
-!/bin/bash
+#!/bin/bash
 # all these commands run in the /app directory of the image.
 
 # stage files from PV to the image
 # mv /mnt/ceph/* .
 
 # make the executable
-# make
+# make clean;make
 
-# Run the executable and redirect stdout and stderr to the PV
-./sharpen > /mnt/ceph/stdout.log 2> /mnt/ceph/stderr.log
+# default stack size too small, so this 8 MB is here doubled
+ulimit -s 16384
 
-# move the output file to the PV
-mv * /mnt/ceph/.
+# Run the executable
+./sharpen
+
+# move the output file, sharpened.pgm, to the PV
+mv sharpened.pgm /mnt/ceph/.
+
 ```
-which runs the executable, making sure the stdout/stderr files are in the PV, and then it moves the output file to the PV.  The script can also be used to stage data to the image and/or `make` the binary before executing the binary.  
+which runs the executable, then moves the output file to the PV.  For this exercise, it was found the default 8MB stack size had to be doubled. The script can also be used to stage data to the image and/or `make` the binary before executing the binary.  
 
 ## Build the Docker image
 
@@ -353,9 +358,14 @@ To retrieve the sharpened.pgm file from the PV:
 ```
 kubectl -n <project-namespace> cp sharpen-job-<id>:/mnt/ceph/sharpened.pgm sharpened.pgm
 ```
-You can safely ignore the resultant output: `tar: removing leading '/' from member names`
+You can safely ignore the resultant output: `tar: removing leading '/' from member names`.
 
-Then delete the lightweight job:
+You can then view the sharpened.pgm by first running the following command on your laptop:
+```
+scp -J <username>@eidf-gateway.epcc.ed.ac.uk <username>@<VM-IP>:sharpened.pgm .
+```
+
+Back on the EIDF GPU Service, remember to delete the lightweight job:
 ```
 kubectl -n <project-namespace> delete job lightweight-job-<id>
 ```
@@ -363,10 +373,10 @@ kubectl -n <project-namespace> delete job lightweight-job-<id>
 # Clean up the PV and any stale containers     
 
 ```
-kubectl -n <project-namespace> delete job sharpen-pvc-job-<id>
 kubectl -n <project-namespace> delete pvc sharpen-pvc-<username>
+kubectl -n <project-namespace> delete job sharpen-pvc-job-<id>
 ```
-NB whilst a `delete pod` command exists, the `delete job` command will delete all its associated pods
+NB `delete job` will delete all its associated pods and their associated containers.
 
 ***
 
@@ -387,24 +397,20 @@ All users within the same project necessarily share the same project-namespace, 
 
 ## Choosing the starting image
 
-The current image provided was build from `nvidia/cuda:11.8.0-devel-ubuntu20.04`.   
+The current image provided was build from `nvidia/cuda:11.8.0-devel-ubuntu22.04`, as this is one of the two most commonly used base images on the service. The other, a 'cuda12' version, is now deprecated.  
 
-The sharpen executable currently crashes with a seg fault.
+NB Nvidia has its own image library outside of the docker library, namely `https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nvhpc/tags` and, at the time of writing, this provides a more up-to-date devel image `nvcr.io/nvidia/nvhpc:25.1-devel-cuda12.6-ubuntu22.04`; however, this is more than twice the size and, as such, takes a long time to push/pull.
 
-Cirrus was used to check correctness porting, where details of the environment and the executable are in the Appendix below. It was found the Cirrus used Gnu v10.2 and Cuda toolkit v12.2.  To use these particular versions, switch the docker image in the example to be `nvidia/cuda:12.2.0-devel-ubuntu22.04`.
+## Default GPU node.
 
-Remade sharpen with more debugging flags and used this more relevant starting image.  Note sure why I used the previous one!
-
-NB Nvidia has its own image library outside of the docker library, namely `https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nvhpc/tags` and, at the time of writing, this provides a more up-to-date devel image `nvcr.io/nvidia/nvhpc:25.1-devel-cuda12.6-ubuntu22.04`.  However, to retain the environment of Cirrus used to check for correctness, employ `nvcr.io/nvidia/nvhpc:23.9-devel-cuda12.2-ubuntu22.04`.
-
-The student can specify a specific GPU from this list
+The default GPU node is shared use, so performance will vary.  The student can specify specific exclusive-use GPU from this list
 * nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-80GB'
 * nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-40GB'
 * nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-40GB-MIG-3g.20gb'
 * nvidia.com/gpu.product: 'NVIDIA-A100-SXM4-40GB-MIG-1g.5gb'
 * nvidia.com/gpu.product: 'NVIDIA-H100-80GB-HBM3'
 
-by adding the key `nodeSelector` at the bottom of the job submission yaml file, indented to the `restartPolicy` key, e.g.:
+Simply add the key `nodeSelector` at the bottom of the job submission yaml file, indented to the `restartPolicy` key, e.g.:
 ```
       nodeSelector:
         nvidia.com/gpu.product: NVIDIA-A100-SXM4-80GB
@@ -448,23 +454,28 @@ The steps are
 
 ### Update myscript.sh
 
-Before staging your files to the PVC, remember to update the myscript.sh script. NB this file must not be in DOS format. The default (below) will only run the sharpen executable: 
+Before staging your files to the PVC, remember to update the myscript.sh script. NB this file must not be in DOS format. The default (below) will only run the sharpen executable, which required the stack to be doubled: 
 
 ```
-!/bin/bash
+#!/bin/bash
 # all these commands run in the /app directory of the image.
 
 # stage files from PV to the image
 # mv /mnt/ceph/* .
 
 # make the executable
-# make
+# make clean;make
 
-# Run the executable and redirect stdout and stderr to the PV
-./sharpen > /mnt/ceph/stdout.log 2> /mnt/ceph/stderr.log
+# default stack size too small, so this 8 MB is here doubled
+ulimit -s 16384
 
-# move the output file to the PV
-mv * /mnt/ceph/.
+# Run the executable
+./sharpen
+
+# move the output file, sharpened.pgm, to the PV
+mv sharpened.pgm /mnt/ceph/.
+
+
 ```
 
 
