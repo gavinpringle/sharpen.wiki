@@ -387,9 +387,13 @@ All users within the same project necessarily share the same project-namespace, 
 
 ## Choosing the starting image
 
-The current image provided was build from `nvidia/cuda:11.8.0-devel-ubuntu20.04`.
+The current image provided was build from `nvidia/cuda:11.8.0-devel-ubuntu20.04`.   
+
+The sharpen executable currently crashes with a seg fault.
 
 Cirrus was used to check correctness porting, where details of the environment and the executable are in the Appendix below. It was found the Cirrus used Gnu v10.2 and Cuda toolkit v12.2.  To use these particular versions, switch the docker image in the example to be `nvidia/cuda:12.2.0-devel-ubuntu22.04`.
+
+Remade sharpen with more debugging flags and used this more relevant starting image.  Note sure why I used the previous one!
 
 NB Nvidia has its own image library outside of the docker library, namely `https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nvhpc/tags` and, at the time of writing, this provides a more up-to-date devel image `nvcr.io/nvidia/nvhpc:25.1-devel-cuda12.6-ubuntu22.04`.  However, to retain the environment of Cirrus used to check for correctness, employ `nvcr.io/nvidia/nvhpc:23.9-devel-cuda12.2-ubuntu22.04`.
 
