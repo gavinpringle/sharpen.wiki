@@ -88,7 +88,7 @@ where
 
 * `FROM` employs an existing docker container from nvidia.  This one is larger than other images as it includes compilers and libraries to build executables. Compilation _could_ be done in the VM; however, building within the container avoids any probable mismatches between the container environment and the VM environment.
 
-* The first `RUN` command ensures the container is up-to-date
+* The first `RUN` command ensures the container is up-to-date and includes valgrind for debugging.
 
 * The `WORKDIR` command creates a working directory within the container (namely `/app`) and changes directory to `/app`.
 
