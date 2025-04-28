@@ -473,5 +473,9 @@ mv sharpened.pgm /mnt/ceph/.
 
 
 ```
+## Segmentation Violation
 
+Some students may try to run on their laptops and may run out of memory: `segmentation violation`.  To avoid this, increase the stack from 8MB to 16MB: `ulimit -s 16384`.
+
+CUDA code requires static memory allocation which, in turn, requires a modest amount of stack space.  Often, stack is small (8MB), as threads require their own stack; however, HPC often forces single thread execution.
 
